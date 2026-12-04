@@ -52,11 +52,11 @@ describe("splitSentences", () => {
 describe("findNumbers", () => {
   it("parses values with separators, decimals and units", () => {
     expect(findNumbers("We hit 1,200 users, 52% retention, $3.6M ARR and 2.5x growth in 2026.")).toEqual([
-      { raw: "1,200", value: 1200, qualified: false },
-      { raw: "52", value: 52, qualified: true },
-      { raw: "3.6", value: 3.6, qualified: true },
-      { raw: "2.5", value: 2.5, qualified: true },
-      { raw: "2026", value: 2026, qualified: false },
+      { raw: "1,200", value: 1200, qualified: false, display: "1,200" },
+      { raw: "52", value: 52, qualified: true, display: "52%" },
+      { raw: "3.6", value: 3.6, qualified: true, display: "$3.6M" },
+      { raw: "2.5", value: 2.5, qualified: true, display: "2.5x" },
+      { raw: "2026", value: 2026, qualified: false, display: "2026" },
     ]);
   });
 

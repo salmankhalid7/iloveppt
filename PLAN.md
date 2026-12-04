@@ -367,7 +367,7 @@ Estimates assume one developer at ~20 hours/week. Expect real time to be 1.5–2
 - [x] Layout selector (stage 4) (`src/slides/layoutSelect.ts`: variants by content amount, no repeats; new variants three_points rows, statement emphasis)
 - [x] `src/slides/fit.ts` + shortening loop (stage 5) (fontkit metrics match Chromium within 1px; AI shorten x2 → roomier variant → report; never shrinks text)
 - [x] "New deck" flow: brief form → progress screen → deck opens (`/decks/new`; pipeline via `after()` with maxDuration 300 until the Phase 3 worker; stale detection; one generation at a time per user)
-- [ ] Unverified-number check
+- [x] Unverified-number check (`verifySlide` in `src/ai/grounding.ts`; Sources panel per slide links numbers to cited sentences, flags the rest)
 - **Done when:** pasting a 2,000-word memo produces a good 10–15 slide deck in under 2 minutes, and every number links to its source.
 
 ### Phase 3: Export (weeks 6–8)

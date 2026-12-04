@@ -1,14 +1,18 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { verifySlide, type SlideVerification } from "@/ai/grounding";
+import { splitSentences } from "@/ai/sentences";
 import { ConfirmDeleteButton } from "@/components/ConfirmDeleteButton";
 import { getOwnedDeck } from "@/lib/auth";
 import { effectiveStatus } from "@/lib/generation";
+import { getOwnedSourceDoc } from "@/lib/sources";
 import { ScaledSlide } from "@/slides/ScaledSlide";
 import { SlideView } from "@/slides/SlideView";
 import { STYLE_FAMILIES } from "@/slides/tokens";
 import { deleteDeckAndLeave } from "./actions";
 import { GenerationProgress } from "./GenerationProgress";
+import { SourcesPanel } from "./SourcesPanel";
 
 export default function DeckPage({ params }: PageProps<"/decks/[id]">) {
   return (
@@ -59,8 +63,17 @@ async function DeckContent({ params }: { params: Promise<{ id: string }> }) {
     );
   }
 
+  // Number check: link every number to the cited source sentences (same
+  // splitter as generation, so sentence ids line up).
+  const source = deck.sourceDocId ? await getOwnedSourceDoc(deck.sourceDocId) : null;
+  const sentences = source ? splitSentences(source.text) : null;
+  const checks: (SlideVerification | null)[] = deck.slides.map((s) => (sentences ? verifySlide(s, sentences) : null));
+  const unverified = checks.flatMap((c, i) => (c && c.unverified.length ? [i] : []));
+
   const report = status.generation?.report;
-  const attention = report ? [...new Set([...report.fallbacks, ...report.overflowing.map((o) => o.index)])].sort((a, b) => a - b) : [];
+  const attention = [
+    ...new Set([...(report?.fallbacks ?? []), ...(report?.overflowing.map((o) => o.index) ?? []), ...unverified]),
+  ].sort((a, b) => a - b);
 
   return (
     <>
@@ -74,8 +87,12 @@ async function DeckContent({ params }: { params: Promise<{ id: string }> }) {
       {attention.length > 0 && (
         <p className="rounded-lg bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:bg-amber-950 dark:text-amber-200">
           {attention.length === 1 ? "Slide" : "Slides"} {attention.map((i) => i + 1).join(", ")}{" "}
-          {attention.length === 1 ? "needs" : "need"} a look: the AI couldn&apos;t fully write or fit {attention.length === 1 ? "it" : "them"}.
+          {attention.length === 1 ? "needs" : "need"} a look (text that didn&apos;t fit, a slide the AI couldn&apos;t
+          fully write, or a number not found in the source).
         </p>
+      )}
+      {deck.sourceDocId && !source && (
+        <p className="text-sm text-zinc-500">The source document was deleted, so numbers can&apos;t be checked against it.</p>
       )}
       <ol className="flex flex-col gap-6">
         {deck.slides.map((slide, i) => (
@@ -87,6 +104,7 @@ async function DeckContent({ params }: { params: Promise<{ id: string }> }) {
               {i + 1}
               {attention.includes(i) ? " · needs a look" : ""}
             </span>
+            {checks[i] && <SourcesPanel slideNumber={i + 1} verification={checks[i]!} />}
           </li>
         ))}
       </ol>
