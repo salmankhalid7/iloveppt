@@ -60,7 +60,8 @@ describe("auth helpers", () => {
 
   it("getOwnedDeck filters by the signed-in user's id", async () => {
     protect.mockResolvedValue({ userId: "user_a" });
-    await expect(getOwnedDeck(fakeRow.id as string)).resolves.toEqual(fakeRow);
+    // A missing or retired style family falls back to the default.
+    await expect(getOwnedDeck(fakeRow.id as string)).resolves.toEqual({ ...fakeRow, styleFamily: "consulting" });
     expect(where).toHaveBeenCalledOnce();
     // Compile the WHERE clause: it must filter on both deck id and user id.
     const { sql, params } = new PgDialect().sqlToQuery(where.mock.calls[0][0] as SQL);

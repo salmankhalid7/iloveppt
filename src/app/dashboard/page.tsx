@@ -1,46 +1,96 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { UserButton } from "@clerk/nextjs";
+import { DeleteDeckButton } from "@/components/DeleteDeckButton";
+import { SubmitButton } from "@/components/SubmitButton";
 import { ensureUserRow, listOwnedDecks } from "@/lib/auth";
+import { SAMPLE_DECKS } from "@/slides/samples";
+import { ScaledSlide } from "@/slides/ScaledSlide";
+import { SlideView } from "@/slides/SlideView";
+import { STYLE_FAMILIES } from "@/slides/tokens";
+import { deleteDeck, startFromSample } from "./actions";
 
 export const metadata = { title: "Dashboard" };
 
+const dateFormat = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric" });
+
 export default function DashboardPage() {
   return (
-    <div className="mx-auto flex w-full max-w-4xl flex-1 flex-col gap-8 px-6 py-10">
-      <header className="flex items-center justify-between">
-        <h1 className="text-2xl font-semibold tracking-tight">Your decks</h1>
+    <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-10 px-4 py-8 sm:px-6">
+      <header className="flex items-center justify-between gap-4">
+        <Link href="/" className="text-lg font-semibold tracking-tight">
+          iloveppt
+        </Link>
         <UserButton />
       </header>
-      <Suspense fallback={<p className="text-zinc-500">Loading decks…</p>}>
-        <DeckList />
-      </Suspense>
+
+      <section className="flex flex-col gap-3">
+        <h2 className="text-sm font-medium text-zinc-500">Start from a sample</h2>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          {SAMPLE_DECKS.map(({ slug, label, deck }) => (
+            <form key={slug} action={startFromSample}>
+              <input type="hidden" name="slug" value={slug} />
+              <SubmitButton
+                pendingLabel="Creating…"
+                className="flex w-full flex-col items-start gap-1 rounded-lg border border-zinc-200 px-4 py-3 text-left transition hover:border-zinc-400 disabled:opacity-60 dark:border-zinc-800 dark:hover:border-zinc-600"
+              >
+                <span className="font-medium">{label}</span>
+                <span className="text-sm text-zinc-500">
+                  {deck.slides.length} slides · {STYLE_FAMILIES[deck.styleFamily].name}
+                </span>
+              </SubmitButton>
+            </form>
+          ))}
+        </div>
+        <p className="text-sm text-zinc-500">Generating decks from your own documents arrives in the next release.</p>
+      </section>
+
+      <section className="flex flex-col gap-4">
+        <h1 className="text-2xl font-semibold tracking-tight">Your decks</h1>
+        <Suspense fallback={<p className="text-zinc-500">Loading decks…</p>}>
+          <DeckGrid />
+        </Suspense>
+      </section>
     </div>
   );
 }
 
-async function DeckList() {
+async function DeckGrid() {
   await ensureUserRow();
   const decks = await listOwnedDecks();
 
   if (decks.length === 0) {
     return (
-      <p className="text-zinc-600 dark:text-zinc-400">
-        No decks yet. Deck creation arrives in Phase 2.
+      <p className="rounded-lg border border-dashed border-zinc-300 px-6 py-10 text-center text-zinc-500 dark:border-zinc-700">
+        No decks yet. Start from a sample above to see how iloveppt decks look.
       </p>
     );
   }
 
   return (
-    <ul className="divide-y divide-zinc-200 dark:divide-zinc-800">
+    <ul className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
       {decks.map((deck) => (
-        <li key={deck.id} className="py-3">
-          <Link href={`/decks/${deck.id}`} className="font-medium hover:underline">
-            {deck.title}
+        <li key={deck.id} className="flex flex-col gap-2">
+          <Link href={`/decks/${deck.id}`} className="group flex flex-col gap-2">
+            <div className="overflow-hidden rounded-md shadow-sm ring-1 ring-black/10 transition group-hover:ring-black/30 dark:ring-white/10 dark:group-hover:ring-white/30">
+              {deck.firstSlide ? (
+                <ScaledSlide>
+                  <SlideView slide={deck.firstSlide} family={deck.styleFamily} />
+                </ScaledSlide>
+              ) : (
+                <div className="flex aspect-video items-center justify-center bg-zinc-100 text-sm text-zinc-500 dark:bg-zinc-900">
+                  {deck.slideCount === 0 ? "Empty deck" : "Preview unavailable"}
+                </div>
+              )}
+            </div>
+            <span className="font-medium group-hover:underline">{deck.title}</span>
           </Link>
-          <span className="ml-3 text-sm text-zinc-500">
-            updated {deck.updatedAt.toLocaleDateString()}
-          </span>
+          <div className="flex items-center justify-between text-sm text-zinc-500">
+            <span>
+              {deck.slideCount} slides · updated {dateFormat.format(deck.updatedAt)}
+            </span>
+            <DeleteDeckButton deckId={deck.id} deckTitle={deck.title} action={deleteDeck} />
+          </div>
         </li>
       ))}
     </ul>

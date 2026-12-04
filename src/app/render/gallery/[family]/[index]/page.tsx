@@ -2,6 +2,9 @@ import { notFound } from "next/navigation";
 import { SlideView } from "@/slides/SlideView";
 import { findTarget, GALLERY_TARGETS, paramsOf } from "../../../targets";
 
+// Screenshot/export targets, never navigated to in the app: skip instant-navigation checks.
+export const instant = false;
+
 export function generateStaticParams() {
   return paramsOf(GALLERY_TARGETS, ["family", "index"]) as { family: string; index: string }[];
 }

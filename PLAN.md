@@ -356,7 +356,7 @@ Estimates assume one developer at ~20 hours/week. Expect real time to be 1.5–2
 - [x] Layouts: `two_column_compare`, `timeline`, `chart_takeaway`, `quote`, `closing_ask` (column/bar/line/pie charts; pie ≤ 5 slices; closing_ask has no `source`)
 - [x] 3 hand-written sample decks (pitch, consulting report, sales proposal) in `src/slides/samples/`, shown on `/demo`
 - [x] `scripts/preview-slides.ts` → PNGs; visual tests with Playwright snapshots (56 slides, zero-pixel tolerance; `/render/*` bare slide routes)
-- [ ] `/demo` page shows the sample decks; `/dashboard` lists the user's decks
+- [x] `/demo` page shows the sample decks; `/dashboard` lists the user's decks (thumbnails, start from a sample, two-step delete; deck page shows its slides)
 - **Done when:** the sample decks look agency-made in both style families. Show them to 3 people who make decks for a living.
 
 ### Phase 2: AI pipeline (weeks 4–6)

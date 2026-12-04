@@ -1,12 +1,15 @@
 import "server-only";
 import { auth, currentUser } from "@clerk/nextjs/server";
-import { and, desc, eq } from "drizzle-orm";
+import { and, desc, eq, sql } from "drizzle-orm";
 import { z } from "zod";
 import { getDb } from "@/db";
 import { decks, users, type Deck } from "@/db/schema";
-import { SlidesSchema, type Slide } from "@/slides/schema";
+import { SlideSchema, SlidesSchema, StyleFamilySchema, type Slide, type StyleFamily } from "@/slides/schema";
 
-export type OwnedDeck = Omit<Deck, "slides"> & { slides: Slide[] };
+export type OwnedDeck = Omit<Deck, "slides" | "styleFamily"> & { slides: Slide[]; styleFamily: StyleFamily };
+
+/** A stored style family that no longer exists falls back to the default. */
+const storedFamily = StyleFamilySchema.catch("consulting");
 
 /**
  * Returns the signed-in user's Clerk ID. Redirects to sign-in when called from
@@ -33,7 +36,7 @@ export async function ensureUserRow(): Promise<string> {
   return userId;
 }
 
-const deckIdSchema = z.uuid();
+export const deckIdSchema = z.uuid();
 
 /** The deck if it exists and belongs to the signed-in user, otherwise null. */
 export async function getOwnedDeck(deckId: string): Promise<OwnedDeck | null> {
@@ -48,15 +51,37 @@ export async function getOwnedDeck(deckId: string): Promise<OwnedDeck | null> {
     .limit(1);
   if (!deck) return null;
   // Never trust stored slides: throws if the jsonb doesn't match the schema.
-  return { ...deck, slides: SlidesSchema.parse(deck.slides) };
+  return { ...deck, styleFamily: storedFamily.parse(deck.styleFamily), slides: SlidesSchema.parse(deck.slides) };
 }
 
-/** All decks owned by the signed-in user, newest first. */
-export async function listOwnedDecks(): Promise<Deck[]> {
+export interface DeckSummary {
+  id: string;
+  title: string;
+  styleFamily: StyleFamily;
+  slideCount: number;
+  /** First slide for the thumbnail; null when the deck is empty or the slide is invalid. */
+  firstSlide: Slide | null;
+  updatedAt: Date;
+}
+
+/** All decks owned by the signed-in user, newest first, without loading every slide. */
+export async function listOwnedDecks(): Promise<DeckSummary[]> {
   const userId = await requireUserId();
-  return getDb()
-    .select()
+  const rows = await getDb()
+    .select({
+      id: decks.id,
+      title: decks.title,
+      styleFamily: decks.styleFamily,
+      updatedAt: decks.updatedAt,
+      slideCount: sql<number>`jsonb_array_length(${decks.slides})`.mapWith(Number),
+      firstSlide: sql<unknown>`${decks.slides} -> 0`,
+    })
     .from(decks)
     .where(eq(decks.userId, userId))
     .orderBy(desc(decks.updatedAt));
+
+  return rows.map((row) => {
+    const first = SlideSchema.safeParse(row.firstSlide);
+    return { ...row, styleFamily: storedFamily.parse(row.styleFamily), firstSlide: first.success ? first.data : null };
+  });
 }
