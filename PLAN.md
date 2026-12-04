@@ -371,7 +371,8 @@ Estimates assume one developer at ~20 hours/week. Expect real time to be 1.5–2
 - **Done when:** pasting a 2,000-word memo produces a good 10–15 slide deck in under 2 minutes, and every number links to its source.
 
 ### Phase 3: Export (weeks 6–8)
-- [ ] Worker service on Railway/Fly with pg-boss
+- [x] Worker service with pg-boss (`worker/index.ts`, `npm run worker`, `Dockerfile.worker`; deck generation runs as a job when `WORKER_ENABLED=1`; tested locally against Neon)
+- [ ] Deploy the worker to Railway or Fly (needs your account; set DATABASE_URL, ANTHROPIC_API_KEY; then WORKER_ENABLED=1 on Vercel)
 - [ ] PPTX exporter for every layout (shared tokens)
 - [ ] PDF export
 - [ ] Upload to R2 + download links; `exports` table

@@ -4,7 +4,7 @@ const nextConfig: NextConfig = {
   cacheComponents: true,
   // fontkit's dependency unicode-properties loads data via import.meta.url,
   // which breaks when bundled; load it from node_modules at runtime instead.
-  serverExternalPackages: ["fontkit"],
+  serverExternalPackages: ["fontkit", "pg-boss"],
   // Text-fit measurement (src/slides/measure.ts) reads these font files at
   // runtime; make sure serverless bundles include them.
   outputFileTracingIncludes: {

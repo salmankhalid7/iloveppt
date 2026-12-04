@@ -13,6 +13,7 @@ The full plan, phases and checklist are in `PLAN.md`. Read it at the start of ev
 - `npm run db:push` / `db:generate` / `db:studio` — drizzle-kit (needs `DATABASE_URL`)
 - `npm run test:visual` — Playwright screenshots of every slide vs `tests/visual/__snapshots__` (builds and serves on :3100)
 - `npm run test:visual:update` — approve new snapshots, only after an intended visual change (look at them first)
+- `npm run worker` — background worker (pg-boss jobs) against `.env.local`; health on :8080
 - `npm run preview:slides [-- filter]` — render slides to `previews/*.png` + `index.html` (needs the app running on :3000)
 
 Run `npm run typecheck`, `npm run lint` and `npm test` before finishing any task.
@@ -23,6 +24,7 @@ Run `npm run test:visual` too when a change touches anything under `src/slides/`
 - Next 16.5 has **Cache Components** on: anything reading the request (auth, cookies, params, DB) must sit inside `<Suspense>` or the build fails. Keep the page shell static and stream the data part.
 - Clerk `@clerk/nextjs` v7: `clerkMiddleware()` in proxy with **no route matching** (`createRouteMatcher` is deprecated). Protect at the resource: call `requireUserId()` / `getOwnedX()` in every page, route and action. `auth()` is async, `<Show when="signed-in">`, webhooks via `verifyWebhook` from `@clerk/nextjs/webhooks`.
 - Zod v4, Drizzle ORM with `drizzle-orm/neon-http`.
+- Jobs: pg-boss v12 in `src/jobs/`. Needs Neon's direct (non-pooler) URL (`directDatabaseUrl()`). Worker code must not import Clerk (`@/lib/auth`); use session-free helpers like `src/lib/generationStore.ts` that scope by the stored user id.
 - AI: `@anthropic-ai/sdk` v1. All LLM calls go through `generateStructured()` in `src/ai/client.ts` (tiers: strong = `claude-opus-5-5`, cheap = `claude-haiku-5-5`). Don't call the SDK directly elsewhere. It uses `beta.messages.create` + `betaZodOutputFormat` and validates with Zod itself, because `messages.parse` throws on a refinement failure and loses the usage we must log.
 
 ## Rules

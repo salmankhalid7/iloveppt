@@ -1,0 +1,23 @@
+# Background worker for iloveppt (pg-boss jobs: deck generation; later PPTX/PDF export).
+# Railway: set the service's Dockerfile path to Dockerfile.worker.
+# Fly:     fly launch --dockerfile Dockerfile.worker
+FROM node:24-slim
+
+WORKDIR /app
+ENV NODE_ENV=production
+
+# Dependencies first for layer caching. Dev dependencies are kept: the worker
+# runs TypeScript directly with tsx.
+COPY package.json package-lock.json ./
+RUN npm ci --ignore-scripts
+
+COPY tsconfig.json ./
+COPY src ./src
+COPY worker ./worker
+
+# Health check endpoint (worker/index.ts listens on $PORT).
+ENV PORT=8080
+EXPOSE 8080
+
+# Required at runtime: DATABASE_URL (or DATABASE_URL_UNPOOLED), ANTHROPIC_API_KEY.
+CMD ["npx", "tsx", "--conditions=react-server", "worker/index.ts"]

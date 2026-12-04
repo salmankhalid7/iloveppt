@@ -2,17 +2,14 @@ import "server-only";
 import { and, eq } from "drizzle-orm";
 import { getDb } from "@/db";
 import { decks } from "@/db/schema";
-import {
-  GenerationStateSchema,
-  isStale,
-  STALE_AFTER_MS,
-  type GenerationState,
-  type GenerationStore,
-} from "@/ai/generateDeck";
+import { GenerationStateSchema, isStale, type GenerationState } from "@/ai/generateDeck";
 import type { Brief } from "@/ai/outline";
 import { deckIdSchema, ensureUserRow, requireUserId } from "@/lib/auth";
 import { getOwnedSourceDoc } from "@/lib/sources";
-import { SlidesSchema } from "@/slides/schema";
+import { effectiveStatus, type DeckGenerationStatus } from "@/lib/generationStore";
+
+// Session-free parts live in generationStore.ts so the worker can use them.
+export { dbGenerationStore, effectiveStatus, type DeckGenerationStatus } from "@/lib/generationStore";
 
 /** A problem the user can fix; `message` is safe to show. */
 export class GenerationError extends Error {
@@ -67,47 +64,6 @@ export async function startGeneration(brief: Brief): Promise<{ userId: string; d
     })
     .returning({ id: decks.id });
   return { userId, deckId: row.id, sourceText: doc.text };
-}
-
-/** Writes pipeline progress to the deck row (always scoped to its owner). */
-export function dbGenerationStore(userId: string, deckId: string): GenerationStore {
-  const where = and(eq(decks.id, deckId), eq(decks.userId, userId));
-  return {
-    async progress(state) {
-      await getDb().update(decks).set({ generation: state }).where(where);
-    },
-    async finish(deck, state) {
-      await getDb()
-        .update(decks)
-        .set({ title: deck.title, styleFamily: deck.styleFamily, slides: SlidesSchema.parse(deck.slides), status: "ready", generation: state })
-        .where(where);
-    },
-    async fail(state) {
-      await getDb().update(decks).set({ status: "failed", generation: state }).where(where);
-    },
-  };
-}
-
-export interface DeckGenerationStatus {
-  status: "ready" | "generating" | "failed";
-  generation: GenerationState | null;
-}
-
-/**
- * Status for the progress screen. A generation that stopped reporting (server
- * restart, timeout) is shown as failed instead of spinning forever.
- */
-export function effectiveStatus(status: string, generation: unknown, now = Date.now()): DeckGenerationStatus {
-  const parsed = GenerationStateSchema.safeParse(generation);
-  const g = parsed.success ? parsed.data : null;
-  if (status === "generating" && g && isStale(g, now)) {
-    return {
-      status: "failed",
-      generation: { ...g, stage: "failed", error: `Generation stopped responding (no progress for ${STALE_AFTER_MS / 60000} minutes). Please try again.` },
-    };
-  }
-  const s = status === "generating" || status === "failed" ? status : "ready";
-  return { status: s, generation: g };
 }
 
 export async function getOwnedDeckStatus(deckId: string): Promise<DeckGenerationStatus | null> {
