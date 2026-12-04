@@ -1,7 +1,7 @@
-import { index, jsonb, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import { index, integer, jsonb, numeric, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
 
-// Phase 0 tables only. Add the rest (deck_versions, source_docs, brand_kits,
-// templates, exports, usage_events, subscriptions) in the phase that needs them.
+// Tables are added in the phase that needs them (PLAN.md §5). Still to come:
+// deck_versions, source_docs, brand_kits, templates, exports, subscriptions.
 
 export const users = pgTable("users", {
   // Clerk user ID, e.g. "user_2abc..."
@@ -34,5 +34,35 @@ export const decks = pgTable(
   (t) => [index("decks_user_id_idx").on(t.userId, t.updatedAt)],
 );
 
+/**
+ * One row per AI call, with its real cost (PLAN.md §7). Kept even if the call
+ * failed validation, so retries show up in the cost.
+ */
+export const usageEvents = pgTable(
+  "usage_events",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    /** Pipeline step, e.g. "outline", "content", "fit", "critic", "scoped_edit". */
+    action: text("action").notNull(),
+    /** Credits charged to the user (Phase 6). 0 for text work. */
+    credits: integer("credits").notNull().default(0),
+    /** Model that actually served the call (may be a fallback model). */
+    model: text("model").notNull(),
+    inputTokens: integer("input_tokens").notNull().default(0),
+    outputTokens: integer("output_tokens").notNull().default(0),
+    cacheReadTokens: integer("cache_read_tokens").notNull().default(0),
+    cacheWriteTokens: integer("cache_write_tokens").notNull().default(0),
+    costUsd: numeric("cost_usd", { precision: 12, scale: 6 }).notNull().default("0"),
+    /** "ok", "invalid" (failed schema validation), "refusal", "truncated" or "error". */
+    outcome: text("outcome").notNull().default("ok"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("usage_events_user_created_idx").on(t.userId, t.createdAt)],
+);
+
 export type User = typeof users.$inferSelect;
 export type Deck = typeof decks.$inferSelect;
+export type UsageEvent = typeof usageEvents.$inferInsert;
