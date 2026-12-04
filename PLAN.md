@@ -339,9 +339,9 @@ Estimates assume one developer at ~20 hours/week. Expect real time to be 1.5–2
 ### Phase 0: Setup (week 1)
 - [x] Create the Next.js + TypeScript project (code done 2026-12-04)
 - [x] Push to GitHub (private repo salmankhalid7/iloveppt)
-- [ ] Create Clerk, Neon and R2 accounts; fill in `.env.local` (copy from `.env.example`)
+- [x] Create Clerk and Neon accounts; fill in `.env.local` (R2 deferred to Phase 3). Note: ISP blocks Clerk dev hosts containing "mature"; current dev app is direct-albacore-5933
 - [x] Add Drizzle with `users` and `decks` tables (code done)
-- [ ] Run `npm run db:push` against Neon
+- [x] Run `npm run db:push` against Neon (sign-up → users row verified locally 2026-12-04)
 - [x] Clerk proxy + per-page auth on `/dashboard` and `/decks`; Clerk webhook → `users` (code done)
 - [ ] Register the webhook URL in the Clerk dashboard (`https://iloveppt.app/api/webhooks/clerk`, events `user.created`, `user.updated`, `user.deleted`)
 - [x] `src/lib/auth.ts` with `requireUserId()` and `getOwnedDeck()`

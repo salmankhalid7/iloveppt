@@ -29,8 +29,8 @@ function AuthNav() {
   return (
     <nav className="flex items-center gap-3 text-sm">
       <Show when="signed-out">
-        <SignInButton />
-        <SignUpButton>
+        <SignInButton forceRedirectUrl="/dashboard" />
+        <SignUpButton forceRedirectUrl="/dashboard">
           <button className="rounded-full bg-foreground px-4 py-2 text-background">
             Get early access
           </button>
