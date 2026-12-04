@@ -214,7 +214,9 @@ function LineChart({ chart, width, height }: Props) {
   const plotW = width - axisW - endPad;
   const x = (i: number) => axisW + (n === 1 ? plotW / 2 : (i * plotW) / (n - 1));
   const y = (v: number) => plotTop + (1 - normalise(v, scale)) * plotH;
-  const slot = n === 1 ? plotW : plotW / (n - 1);
+  // Category label box: never wider than twice the axis gutter, so the first
+  // and last labels can't spill outside the chart box.
+  const slot = Math.min(n === 1 ? plotW : plotW / (n - 1), 2 * axisW);
 
   return (
     <>

@@ -354,7 +354,7 @@ Estimates assume one developer at ~20 hours/week. Expect real time to be 1.5–2
 - [x] `ScaledSlide` + `SlideView` (layout registry with placeholders, self-hosted fonts, `/demo` gallery)
 - [x] Layouts: `title`, `big_stat`, `three_points`, `section_divider`, `statement` (title/section_divider have no `source` field)
 - [x] Layouts: `two_column_compare`, `timeline`, `chart_takeaway`, `quote`, `closing_ask` (column/bar/line/pie charts; pie ≤ 5 slices; closing_ask has no `source`)
-- [ ] 3 hand-written sample decks (pitch, consulting report, sales proposal)
+- [x] 3 hand-written sample decks (pitch, consulting report, sales proposal) in `src/slides/samples/`, shown on `/demo`
 - [ ] `scripts/preview-slides.tsx` → PNGs; visual tests with Playwright snapshots
 - [ ] `/demo` page shows the sample decks; `/dashboard` lists the user's decks
 - **Done when:** the sample decks look agency-made in both style families. Show them to 3 people who make decks for a living.
