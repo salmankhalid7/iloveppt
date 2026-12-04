@@ -1,0 +1,197 @@
+import type { Hex } from "./color";
+import type { StyleFamily } from "./schema";
+
+/**
+ * Design tokens: the only source of sizes, spacing, type and colour for slide
+ * layouts AND exporters. A layout that needs a number not in here should add a
+ * token, not hard-code it. All units are px on the 1920×1080 canvas.
+ * See PLAN.md §6.2.
+ */
+
+// ---------------------------------------------------------------------------
+// Canvas and grid
+// ---------------------------------------------------------------------------
+
+export const CANVAS = { width: 1920, height: 1080 } as const;
+
+/** Spacing step. Every gap, padding and offset is a multiple of this. */
+export const UNIT = 8;
+
+/** `space(3)` → 24px. */
+export function space(steps: number): number {
+  return steps * UNIT;
+}
+
+export const GRID = {
+  columns: 12,
+  /** Left/right page margin. */
+  marginX: 120,
+  /** Top/bottom page margin. */
+  marginY: 96,
+  gutter: 32,
+} as const;
+
+/** Content area inside the margins. */
+export const CONTENT = {
+  x: GRID.marginX,
+  y: GRID.marginY,
+  width: CANVAS.width - 2 * GRID.marginX, // 1680
+  height: CANVAS.height - 2 * GRID.marginY, // 888
+} as const;
+
+/** One column's width: (1680 − 11 × 32) / 12 ≈ 110.67px. Not a whole number; that's fine. */
+export const COLUMN_WIDTH = (CONTENT.width - (GRID.columns - 1) * GRID.gutter) / GRID.columns;
+
+/**
+ * Horizontal box for a run of grid columns. `start` is 1-based, so
+ * `columns(1, 12)` is the full content width and `columns(7, 6)` the right half.
+ */
+export function columns(start: number, span: number): { x: number; width: number } {
+  if (!Number.isInteger(start) || !Number.isInteger(span) || start < 1 || span < 1 || start + span - 1 > GRID.columns) {
+    throw new Error(`Invalid grid span: start ${start}, span ${span}`);
+  }
+  return {
+    x: GRID.marginX + (start - 1) * (COLUMN_WIDTH + GRID.gutter),
+    width: span * COLUMN_WIDTH + (span - 1) * GRID.gutter,
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Type scale
+// ---------------------------------------------------------------------------
+
+export type TypeRole = "stat" | "display" | "title" | "heading" | "body" | "label" | "caption";
+
+export interface TypeStyle {
+  size: number;
+  /** Unitless multiplier, like CSS line-height. */
+  lineHeight: number;
+  /** Which of the family's two fonts. */
+  font: "heading" | "body";
+  weight: number;
+  /** In em, like CSS letter-spacing. */
+  tracking: number;
+  uppercase?: boolean;
+}
+
+/** Nothing on a slide is smaller than this. Text is shortened, never shrunk. */
+export const MIN_FONT_SIZE = 20;
+
+export const TYPE: Record<TypeRole, TypeStyle> = {
+  stat: { size: 240, lineHeight: 1.0, font: "heading", weight: 700, tracking: -0.03 },
+  display: { size: 104, lineHeight: 1.05, font: "heading", weight: 600, tracking: -0.02 },
+  title: { size: 60, lineHeight: 1.15, font: "heading", weight: 600, tracking: -0.01 },
+  heading: { size: 36, lineHeight: 1.2, font: "heading", weight: 600, tracking: 0 },
+  body: { size: 28, lineHeight: 1.4, font: "body", weight: 400, tracking: 0 },
+  label: { size: 22, lineHeight: 1.3, font: "body", weight: 600, tracking: 0.06, uppercase: true },
+  caption: { size: 20, lineHeight: 1.3, font: "body", weight: 400, tracking: 0 },
+};
+
+/** Line height in px for a type role. */
+export function lineHeightPx(role: TypeRole): number {
+  return Math.round(TYPE[role].size * TYPE[role].lineHeight);
+}
+
+// ---------------------------------------------------------------------------
+// Colour roles and style families
+// ---------------------------------------------------------------------------
+
+/** Layouts refer to these roles, never to hex values. */
+export type ColorRole = "background" | "surface" | "text" | "muted" | "primary" | "accent" | "rule";
+
+export interface FontSpec {
+  /** Name as used on the web (Google Fonts) and written into the PPTX. */
+  family: string;
+  /** Font PowerPoint should use when `family` isn't installed. */
+  fallback: string;
+  /** CSS fallback stack for the editor. */
+  css: string;
+}
+
+export interface StyleTokens {
+  name: string;
+  /** Dark backgrounds need a few layout tweaks (e.g. chart gridlines). */
+  dark: boolean;
+  colors: Record<ColorRole, Hex>;
+  /** Max 2 fonts per deck: heading + body. */
+  fonts: { heading: FontSpec; body: FontSpec };
+  /** Corner radius for cards and image frames. */
+  radius: number;
+  /** Thickness of rules and dividers. */
+  ruleWidth: number;
+  /** Colours for chart series, in order. First is the main series. */
+  chart: Hex[];
+}
+
+const INTER: FontSpec = {
+  family: "Inter",
+  fallback: "Arial",
+  css: '"Inter", Arial, Helvetica, sans-serif',
+};
+
+export const STYLE_FAMILIES: Record<StyleFamily, StyleTokens> = {
+  // White, deep blue, one warm accent. Very restrained.
+  consulting: {
+    name: "Consulting",
+    dark: false,
+    colors: {
+      background: "#FFFFFF",
+      surface: "#F3F5F9",
+      text: "#0E1B2E",
+      muted: "#56637A",
+      primary: "#0B3D91",
+      accent: "#B04F1C",
+      rule: "#D6DCE6",
+    },
+    fonts: { heading: INTER, body: INTER },
+    radius: 0,
+    ruleWidth: 2,
+    chart: ["#0B3D91", "#5B7BB8", "#B04F1C", "#8A8178"],
+  },
+
+  // Dark background, serif headlines, gold and sage accents.
+  editorial_dark: {
+    name: "Editorial dark",
+    dark: true,
+    colors: {
+      background: "#14161A",
+      surface: "#1F2228",
+      text: "#F2EEE6",
+      muted: "#A9A397",
+      primary: "#D4AF63",
+      accent: "#93AE8E",
+      rule: "#3A3E46",
+    },
+    fonts: {
+      heading: {
+        family: "Playfair Display",
+        fallback: "Georgia",
+        css: '"Playfair Display", Georgia, "Times New Roman", serif',
+      },
+      body: INTER,
+    },
+    radius: 8,
+    ruleWidth: 1,
+    chart: ["#D4AF63", "#93AE8E", "#7E8796", "#C9846A"],
+  },
+};
+
+export function getStyle(family: StyleFamily): StyleTokens {
+  return STYLE_FAMILIES[family];
+}
+
+/**
+ * CSS custom properties for a family, for the slide root element:
+ * `--slide-color-text`, `--slide-font-heading`, … Layouts style with these.
+ */
+export function styleVars(family: StyleFamily): Record<`--slide-${string}`, string> {
+  const s = STYLE_FAMILIES[family];
+  const vars: Record<`--slide-${string}`, string> = {
+    "--slide-font-heading": s.fonts.heading.css,
+    "--slide-font-body": s.fonts.body.css,
+    "--slide-radius": `${s.radius}px`,
+    "--slide-rule-width": `${s.ruleWidth}px`,
+  };
+  for (const [role, hex] of Object.entries(s.colors)) vars[`--slide-color-${role}`] = hex;
+  return vars;
+}

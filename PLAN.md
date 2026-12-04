@@ -350,7 +350,7 @@ Estimates assume one developer at ~20 hours/week. Expect real time to be 1.5–2
 
 ### Phase 1: Design engine (weeks 2–4)
 - [x] `src/slides/schema.ts`: Zod slide and deck schemas with hard limits (10 Phase 1 slide types; `getOwnedDeck` parses slides)
-- [ ] `src/slides/tokens.ts`: grid, spacing, type scale, colors, `consulting` + `editorial_dark`
+- [x] `src/slides/tokens.ts`: grid, spacing, type scale, colors, `consulting` + `editorial_dark` (WCAG AA contrast enforced by tests; `src/slides/color.ts` helpers)
 - [ ] `ScaledSlide` + `SlideView`
 - [ ] Layouts: `title`, `big_stat`, `three_points`, `section_divider`, `statement`
 - [ ] Layouts: `two_column_compare`, `timeline`, `chart_takeaway`, `quote`, `closing_ask`
