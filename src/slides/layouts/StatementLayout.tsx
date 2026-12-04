@@ -1,4 +1,4 @@
-import { typeStyle } from "../text";
+import { keepHyphens, typeStyle } from "../text";
 import { columns, space } from "../tokens";
 import { AccentBar, ContentArea, SourceLine } from "./parts";
 import type { LayoutProps } from "./types";
@@ -17,7 +17,7 @@ export function StatementLayout({ slide }: LayoutProps<"statement">) {
         }}
       >
         <AccentBar color="accent" />
-        <h2 style={typeStyle("display")}>{slide.title}</h2>
+        <h2 style={typeStyle("display")}>{keepHyphens(slide.title)}</h2>
         {slide.support && (
           <p style={{ ...typeStyle("heading", "muted"), width: columns(1, 8).width }}>{slide.support}</p>
         )}

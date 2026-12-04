@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { AA_LARGE, AA_NORMAL, contrastRatio, hexToRgb, isHex, pptxColor } from "@/slides/color";
-import { StyleFamilySchema } from "@/slides/schema";
+import { LIMITS, StyleFamilySchema } from "@/slides/schema";
 import {
   CANVAS,
   COLUMN_WIDTH,
@@ -112,7 +112,8 @@ describe("style families", () => {
   });
 
   it.each(families)("%s: chart colours are visible on the background (≥ 3:1)", (_name, s) => {
-    expect(s.chart.length).toBeGreaterThanOrEqual(4);
+    // Enough colours for the largest pie and for every series.
+    expect(s.chart.length).toBeGreaterThanOrEqual(Math.max(LIMITS.pieMaxSlices, LIMITS.chartMaxSeries));
     expect(new Set(s.chart).size).toBe(s.chart.length);
     for (const hex of s.chart) expect(contrastRatio(hex, s.colors.background)).toBeGreaterThanOrEqual(AA_LARGE);
   });

@@ -1,15 +1,18 @@
 import { BigStatLayout } from "./BigStatLayout";
-import { PlaceholderLayout } from "./Placeholder";
+import { ChartTakeawayLayout } from "./ChartTakeawayLayout";
+import { ClosingAskLayout } from "./ClosingAskLayout";
+import { QuoteLayout } from "./QuoteLayout";
 import { SectionDividerLayout } from "./SectionDividerLayout";
 import { StatementLayout } from "./StatementLayout";
 import { ThreePointsLayout } from "./ThreePointsLayout";
+import { TimelineLayout } from "./TimelineLayout";
 import { TitleLayout } from "./TitleLayout";
+import { TwoColumnCompareLayout } from "./TwoColumnCompareLayout";
 import type { LayoutRegistry } from "./types";
 
 /**
- * slide type → layout component. Replace each placeholder as its layout is
- * built (PLAN.md §6.4). Adding a slide type to the schema without a layout
- * here is a type error.
+ * slide type → layout component (PLAN.md §6.4). Adding a slide type to the
+ * schema without a layout here is a type error.
  */
 export const LAYOUTS: LayoutRegistry = {
   title: TitleLayout,
@@ -17,9 +20,9 @@ export const LAYOUTS: LayoutRegistry = {
   statement: StatementLayout,
   big_stat: BigStatLayout,
   three_points: ThreePointsLayout,
-  two_column_compare: PlaceholderLayout,
-  timeline: PlaceholderLayout,
-  chart_takeaway: PlaceholderLayout,
-  quote: PlaceholderLayout,
-  closing_ask: PlaceholderLayout,
+  two_column_compare: TwoColumnCompareLayout,
+  timeline: TimelineLayout,
+  chart_takeaway: ChartTakeawayLayout,
+  quote: QuoteLayout,
+  closing_ask: ClosingAskLayout,
 };

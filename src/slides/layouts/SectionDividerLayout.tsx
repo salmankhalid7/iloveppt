@@ -1,4 +1,4 @@
-import { colorVar, typeStyle } from "../text";
+import { colorVar, keepHyphens, typeStyle } from "../text";
 import { CANVAS, columns, space } from "../tokens";
 import { AccentBar, ContentArea } from "./parts";
 import type { LayoutProps } from "./types";
@@ -25,7 +25,7 @@ export function SectionDividerLayout({ slide }: LayoutProps<"section_divider">) 
         <div style={{ display: "flex", flexDirection: "column", gap: space(4), width: columns(1, 9).width }}>
           {slide.kicker && <p style={typeStyle("label", "background")}>{slide.kicker}</p>}
           <AccentBar color="background" />
-          <h2 style={typeStyle("display", "background")}>{slide.title}</h2>
+          <h2 style={typeStyle("display", "background")}>{keepHyphens(slide.title)}</h2>
         </div>
       </ContentArea>
     </>

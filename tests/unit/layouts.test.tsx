@@ -2,14 +2,17 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { SAMPLE_SLIDES } from "@/slides/fixtures";
 import { BIG_STAT_SIDE_BY_SIDE_MAX_CHARS } from "@/slides/layouts/BigStatLayout";
-import { LAYOUTS } from "@/slides/layouts";
-import { PlaceholderLayout } from "@/slides/layouts/Placeholder";
 import { type Slide, type SlideOfType, SlideSchema } from "@/slides/schema";
 import { SlideView } from "@/slides/SlideView";
 
-/** Strings a viewer should see on the slide (everything except ids, refs and notes). */
+/**
+ * Strings a viewer should see on the slide: everything except ids, refs, notes
+ * and chart settings. A single chart series' name is redundant with the title,
+ * so it isn't shown; units appear inside the formatted values.
+ */
 function visibleText(value: unknown, key = ""): string[] {
-  if (["id", "type", "sourceRefs", "notes", "kind", "highlight"].includes(key)) return [];
+  if (["id", "type", "sourceRefs", "notes", "kind", "highlight", "unit"].includes(key)) return [];
+  if (key === "series" && Array.isArray(value) && value.length === 1) return [];
   if (typeof value === "string") return [value];
   if (Array.isArray(value)) return value.flatMap((v) => visibleText(v));
   if (value && typeof value === "object") {
@@ -25,25 +28,21 @@ function textOf(slide: Slide, family: "consulting" | "editorial_dark" = "consult
     .replace(/&#x27;/g, "'")
     .replace(/&quot;/g, '"')
     .replace(/&amp;/g, "&")
+    .replace(/\u2011/g, "-")
     .replace(/\s+/g, " ");
 }
 
-const built = SAMPLE_SLIDES.filter((s) => LAYOUTS[s.type] !== PlaceholderLayout);
+const built = SAMPLE_SLIDES;
 
 describe("built layouts", () => {
-  it("covers the first five Phase 1 layouts", () => {
-    expect(built.map((s) => s.type).sort()).toEqual(
-      ["big_stat", "section_divider", "statement", "three_points", "title"],
-    );
-  });
-
   it.each(built.map((s) => [s.type, s] as const))("%s shows every visible field", (_t, slide) => {
     // Fill optional fields so nothing is skipped by accident.
     const full = SlideSchema.parse({
-      source: "Customer data, Q3 2026",
+      ...(["title", "section_divider", "closing_ask"].includes(slide.type) ? {} : { source: "Customer data, Q3 2026" }),
       ...slide,
       ...(slide.type === "statement" ? { support: "Measured across 140 companies" } : {}),
       ...(slide.type === "section_divider" ? { kicker: "Part 1" } : {}),
+      ...(slide.type === "quote" ? { title: "Customers trust the shared schedule" } : {}),
     });
     const text = textOf(full);
     for (const s of visibleText(full)) expect(text).toContain(s);
@@ -76,5 +75,13 @@ describe("big_stat arrangement", () => {
     const html = render("$12.5M/y");
     expect(html).not.toContain("flex-direction:row;align-items:flex-end");
     expect(html).toContain("white-space:nowrap");
+  });
+});
+
+describe("keepHyphens", () => {
+  it("joins hyphenated words but leaves ranges and dashes alone", async () => {
+    const { keepHyphens } = await import("@/slides/text");
+    expect(keepHyphens("self-serve sign-ups")).toBe("self\u2011serve sign\u2011ups");
+    expect(keepHyphens("2024-2026 and - spaced")).toBe("2024-2026 and - spaced");
   });
 });

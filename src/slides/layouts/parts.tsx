@@ -1,5 +1,5 @@
 import type { CSSProperties, ReactNode } from "react";
-import { colorVar, typeStyle } from "../text";
+import { colorVar, keepHyphens, typeStyle } from "../text";
 import { columns, CONTENT, space } from "../tokens";
 
 /** The content area inside the page margins, as a flex column. */
@@ -35,7 +35,9 @@ export function AccentBar({ color = "primary" }: { color?: "primary" | "accent" 
 /** Action title at the top of a content slide: 10 columns wide, title type role. */
 export function ActionTitle({ children }: { children: ReactNode }) {
   return (
-    <h2 style={{ ...typeStyle("title"), width: columns(1, 10).width, flexShrink: 0 }}>{children}</h2>
+    <h2 style={{ ...typeStyle("title"), width: columns(1, 10).width, flexShrink: 0 }}>
+      {typeof children === "string" ? keepHyphens(children) : children}
+    </h2>
   );
 }
 

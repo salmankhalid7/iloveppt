@@ -27,7 +27,7 @@ describe("SlideView", () => {
   it("never puts raw hex colours in layout output except the CSS variables", () => {
     for (const slide of SAMPLE_SLIDES) {
       const html = renderToStaticMarkup(<SlideView slide={slide} family="consulting" />);
-      const withoutVars = html.replace(/--slide-[a-z-]+:[^;"]+;?/g, "");
+      const withoutVars = html.replace(/--slide-[a-z0-9-]+:[^;"]+;?/g, "");
       expect(withoutVars).not.toMatch(/#[0-9a-f]{6}\b/i);
     }
   });

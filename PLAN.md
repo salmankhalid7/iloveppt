@@ -353,7 +353,7 @@ Estimates assume one developer at ~20 hours/week. Expect real time to be 1.5–2
 - [x] `src/slides/tokens.ts`: grid, spacing, type scale, colors, `consulting` + `editorial_dark` (WCAG AA contrast enforced by tests; `src/slides/color.ts` helpers)
 - [x] `ScaledSlide` + `SlideView` (layout registry with placeholders, self-hosted fonts, `/demo` gallery)
 - [x] Layouts: `title`, `big_stat`, `three_points`, `section_divider`, `statement` (title/section_divider have no `source` field)
-- [ ] Layouts: `two_column_compare`, `timeline`, `chart_takeaway`, `quote`, `closing_ask`
+- [x] Layouts: `two_column_compare`, `timeline`, `chart_takeaway`, `quote`, `closing_ask` (column/bar/line/pie charts; pie ≤ 5 slices; closing_ask has no `source`)
 - [ ] 3 hand-written sample decks (pitch, consulting report, sales proposal)
 - [ ] `scripts/preview-slides.tsx` → PNGs; visual tests with Playwright snapshots
 - [ ] `/demo` page shows the sample decks; `/dashboard` lists the user's decks

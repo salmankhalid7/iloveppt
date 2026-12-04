@@ -31,6 +31,7 @@ export const LIMITS = {
   timelineMaxSteps: 5,
   chartMaxCategories: 12,
   chartMaxSeries: 4,
+  pieMaxSlices: 5,
   notesWords: 300,
   slidesPerDeck: 60,
 } as const;
@@ -78,7 +79,7 @@ const base = {
     .describe("Ids of source-document sentences this slide's facts and numbers come from"),
 };
 
-/** Cover and divider slides carry no facts, so they have no source line. */
+/** Cover, divider and closing slides carry no cited facts, so they have no source line. */
 const baseNoSource = { id: base.id, notes: base.notes, sourceRefs: base.sourceRefs };
 
 const actionTitle = words(LIMITS.actionTitleWords, "Action title").describe(
@@ -206,6 +207,13 @@ export const ChartSchema = z
       }
     });
     if (chart.kind === "pie") {
+      if (chart.categories.length > LIMITS.pieMaxSlices) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["categories"],
+          message: `Pie chart takes at most ${LIMITS.pieMaxSlices} slices; use a bar chart`,
+        });
+      }
       if (chart.series.length !== 1) {
         ctx.addIssue({ code: "custom", path: ["series"], message: "Pie chart takes exactly 1 series" });
       }
@@ -238,7 +246,7 @@ export const QuoteSlide = z.object({
 });
 
 export const ClosingAskSlide = z.object({
-  ...base,
+  ...baseNoSource,
   type: z.literal("closing_ask"),
   title: actionTitle.describe("The ask, as one sentence"),
   points: bullets(LIMITS.bullets, 0).optional(),

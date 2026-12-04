@@ -146,7 +146,7 @@ export const STYLE_FAMILIES: Record<StyleFamily, StyleTokens> = {
     fonts: { heading: INTER, body: INTER },
     radius: 0,
     ruleWidth: 2,
-    chart: ["#0B3D91", "#5B7BB8", "#B04F1C", "#8A8178"],
+    chart: ["#0B3D91", "#5B7BB8", "#B04F1C", "#8A8178", "#2E7D6B"],
   },
 
   // Dark background, serif headlines, gold and sage accents.
@@ -172,7 +172,7 @@ export const STYLE_FAMILIES: Record<StyleFamily, StyleTokens> = {
     },
     radius: 8,
     ruleWidth: 1,
-    chart: ["#D4AF63", "#93AE8E", "#7E8796", "#C9846A"],
+    chart: ["#D4AF63", "#93AE8E", "#7E8796", "#C9846A", "#A99BC4"],
   },
 };
 
@@ -182,7 +182,7 @@ export function getStyle(family: StyleFamily): StyleTokens {
 
 /**
  * CSS custom properties for a family, for the slide root element:
- * `--slide-color-text`, `--slide-font-heading`, … Layouts style with these.
+ * `--slide-color-text`, `--slide-font-heading`, `--slide-chart-0`, … Layouts style with these.
  */
 export function styleVars(family: StyleFamily): Record<`--slide-${string}`, string> {
   const s = STYLE_FAMILIES[family];
@@ -193,5 +193,6 @@ export function styleVars(family: StyleFamily): Record<`--slide-${string}`, stri
     "--slide-rule-width": `${s.ruleWidth}px`,
   };
   for (const [role, hex] of Object.entries(s.colors)) vars[`--slide-color-${role}`] = hex;
+  s.chart.forEach((hex, i) => (vars[`--slide-chart-${i}`] = hex));
   return vars;
 }

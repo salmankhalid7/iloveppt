@@ -22,3 +22,12 @@ export function typeStyle(role: TypeRole, color: ColorRole = "text"): CSSPropert
 export function colorVar(role: ColorRole): string {
   return `var(--slide-color-${role})`;
 }
+
+/**
+ * Keep hyphenated words ("self-serve", "sign-ups") on one line in headings by
+ * swapping hyphens between letters for U+2011 NON-BREAKING HYPHEN. The PPTX
+ * exporter applies the same function so line breaks match.
+ */
+export function keepHyphens(text: string): string {
+  return text.replace(/(?<=\p{L})-(?=\p{L})/gu, "\u2011");
+}

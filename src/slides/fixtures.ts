@@ -66,4 +66,44 @@ export const SAMPLE_SLIDES: Slide[] = [
     points: ["18 months of runway", "Two senior engineers"],
     contact: "founders@example.com",
   },
+  {
+    id: "s11",
+    type: "chart_takeaway",
+    title: "Dispatch delays fell fastest in the largest regions",
+    chart: {
+      kind: "bar",
+      categories: ["North", "Central", "South", "East", "West"],
+      series: [{ name: "Delay cut", values: [41, 36, 28, 22, 17] }],
+      unit: "%",
+      highlight: 0,
+    },
+    takeaway: "Regions with the most technicians gained the most",
+  },
+  {
+    id: "s12",
+    type: "chart_takeaway",
+    title: "Weekly active technicians grew every month this year",
+    chart: {
+      kind: "line",
+      categories: ["Jan", "Feb", "Mar", "Apr", "May", "Jun"],
+      series: [
+        { name: "Customers", values: [820, 940, 1100, 1260, 1480, 1710] },
+        { name: "Pilot", values: [300, 330, 390, 420, 480, 560] },
+      ],
+    },
+    takeaway: "Growth held after the pilot ended",
+  },
+  {
+    id: "s13",
+    type: "chart_takeaway",
+    title: "Most revenue now comes from self-serve sign-ups",
+    chart: {
+      kind: "pie",
+      categories: ["Self-serve", "Sales-led", "Partners"],
+      series: [{ name: "Revenue", values: [2.4, 0.9, 0.3] }],
+      unit: "$M",
+      highlight: 0,
+    },
+    takeaway: "Sales can focus on the twenty largest accounts",
+  },
 ];

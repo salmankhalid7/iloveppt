@@ -120,6 +120,14 @@ describe("SlideSchema: hard limits", () => {
     ]);
   });
 
+  it(`chart: pie takes at most ${LIMITS.pieMaxSlices} slices`, () => {
+    const cats = ["a", "b", "c", "d", "e", "f"];
+    const pie = { kind: "pie" as const, categories: cats, series: [{ name: "x", values: [1, 1, 1, 1, 1, 1] }] };
+    expect(errorsOf({ ...chart, chart: pie })).toEqual([
+      `Pie chart takes at most ${LIMITS.pieMaxSlices} slices; use a bar chart`,
+    ]);
+  });
+
   it("chart: highlight must point at a category", () => {
     expect(errorsOf({ ...chart, chart: { ...chart.chart, highlight: 3 } })).toEqual(["Highlight index is out of range"]);
   });
@@ -154,7 +162,7 @@ describe("SlidesSchema / DeckSchema", () => {
   });
 
   it("validates a whole deck", () => {
-    expect(DeckSchema.parse({ title: "Board update", styleFamily: "consulting", slides: valid }).slides).toHaveLength(10);
+    expect(DeckSchema.parse({ title: "Board update", styleFamily: "consulting", slides: valid }).slides).toHaveLength(valid.length);
     expect(DeckSchema.safeParse({ title: "x", styleFamily: "comic_sans", slides: [] }).success).toBe(false);
   });
 
