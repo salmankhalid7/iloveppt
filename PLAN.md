@@ -361,7 +361,7 @@ Estimates assume one developer at ~20 hours/week. Expect real time to be 1.5–2
 
 ### Phase 2: AI pipeline (weeks 4–6)
 - [x] `src/ai/client.ts`: model routing, structured output, retry, cost logging to `usage_events` (strong = Opus 5.5 with refusal fallbacks, cheap = Haiku 5.5)
-- [ ] Source doc upload (PDF, DOCX, text, paste) → extracted text → `source_docs`
+- [x] Source doc upload (PDF, DOCX, text, paste) → extracted text → `source_docs` (`/sources`; 4 MB cap until R2 direct upload; original file not stored yet)
 - [ ] Story planner (stage 2) with source sentence IDs
 - [ ] Content writer (stage 3), one call per slide in parallel
 - [ ] Layout selector (stage 4)

@@ -5,15 +5,16 @@ import { SubmitButton } from "./SubmitButton";
 
 /**
  * Two-step delete, confirmed in the page (not window.confirm, which browsers
- * can silently suppress — that made deletes do nothing).
+ * can silently suppress — that made deletes do nothing). Submits `id`.
  */
-export function DeleteDeckButton({
-  deckId,
-  deckTitle,
+export function ConfirmDeleteButton({
+  id,
+  name,
   action,
 }: {
-  deckId: string;
-  deckTitle: string;
+  id: string;
+  /** What's being deleted, for screen readers, e.g. the deck title. */
+  name: string;
   action: (formData: FormData) => void | Promise<void>;
 }) {
   const [confirming, setConfirming] = useState(false);
@@ -25,7 +26,7 @@ export function DeleteDeckButton({
         type="button"
         onClick={() => setConfirming(true)}
         className={`${base} text-zinc-500 hover:bg-red-50 hover:text-red-700 dark:hover:bg-red-950 dark:hover:text-red-300`}
-        aria-label={`Delete ${deckTitle}`}
+        aria-label={`Delete ${name}`}
       >
         Delete
       </button>
@@ -33,8 +34,8 @@ export function DeleteDeckButton({
   }
 
   return (
-    <form action={action} className="flex items-center gap-1" role="group" aria-label={`Confirm deleting ${deckTitle}`}>
-      <input type="hidden" name="id" value={deckId} />
+    <form action={action} className="flex items-center gap-1" role="group" aria-label={`Confirm deleting ${name}`}>
+      <input type="hidden" name="id" value={id} />
       <span className="text-sm text-red-700 dark:text-red-300">Delete permanently?</span>
       <SubmitButton
         pendingLabel="Deleting…"

@@ -2,17 +2,17 @@
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { DeleteDeckButton } from "@/components/DeleteDeckButton";
+import { ConfirmDeleteButton } from "@/components/ConfirmDeleteButton";
 
 const DECK_ID = "11111111-1111-4111-8111-111111111111";
 
 afterEach(cleanup);
 
-describe("DeleteDeckButton", () => {
+describe("ConfirmDeleteButton", () => {
   it("submits the deck id after the in-page confirmation", async () => {
     const action = vi.fn<(fd: FormData) => Promise<void>>(async () => {});
     const confirmSpy = vi.spyOn(window, "confirm");
-    render(<DeleteDeckButton deckId={DECK_ID} deckTitle="Pitch" action={action} />);
+    render(<ConfirmDeleteButton id={DECK_ID} name="Pitch" action={action} />);
 
     await userEvent.click(screen.getByRole("button", { name: "Delete Pitch" }));
     expect(action).not.toHaveBeenCalled();
@@ -27,7 +27,7 @@ describe("DeleteDeckButton", () => {
 
   it("cancel goes back without deleting", async () => {
     const action = vi.fn<(fd: FormData) => Promise<void>>(async () => {});
-    render(<DeleteDeckButton deckId={DECK_ID} deckTitle="Pitch" action={action} />);
+    render(<ConfirmDeleteButton id={DECK_ID} name="Pitch" action={action} />);
 
     await userEvent.click(screen.getByRole("button", { name: "Delete Pitch" }));
     await userEvent.click(screen.getByRole("button", { name: "Cancel" }));

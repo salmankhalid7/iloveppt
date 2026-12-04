@@ -1,7 +1,7 @@
 import { index, integer, jsonb, numeric, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
 
 // Tables are added in the phase that needs them (PLAN.md §5). Still to come:
-// deck_versions, source_docs, brand_kits, templates, exports, subscriptions.
+// deck_versions, brand_kits, templates, exports, subscriptions.
 
 export const users = pgTable("users", {
   // Clerk user ID, e.g. "user_2abc..."
@@ -32,6 +32,30 @@ export const decks = pgTable(
       .$onUpdate(() => new Date()),
   },
   (t) => [index("decks_user_id_idx").on(t.userId, t.updatedAt)],
+);
+
+/**
+ * A document the user wants a deck made from. We keep the extracted text (the
+ * AI and number-grounding work from it). The original file goes to R2 once
+ * storage exists (Phase 3); until then r2Key stays null.
+ */
+export const sourceDocs = pgTable(
+  "source_docs",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    /** Original file name, or "Pasted text". */
+    filename: text("filename").notNull(),
+    /** "pdf" | "docx" | "text" | "paste" */
+    kind: text("kind").notNull(),
+    text: text("text").notNull(),
+    wordCount: integer("word_count").notNull(),
+    r2Key: text("r2_key"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("source_docs_user_created_idx").on(t.userId, t.createdAt)],
 );
 
 /**
@@ -66,3 +90,4 @@ export const usageEvents = pgTable(
 export type User = typeof users.$inferSelect;
 export type Deck = typeof decks.$inferSelect;
 export type UsageEvent = typeof usageEvents.$inferInsert;
+export type SourceDoc = typeof sourceDocs.$inferSelect;

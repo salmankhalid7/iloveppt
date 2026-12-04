@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { UserButton } from "@clerk/nextjs";
-import { DeleteDeckButton } from "@/components/DeleteDeckButton";
+import { ConfirmDeleteButton } from "@/components/ConfirmDeleteButton";
 import { SubmitButton } from "@/components/SubmitButton";
 import { ensureUserRow, listOwnedDecks } from "@/lib/auth";
 import { SAMPLE_DECKS } from "@/slides/samples";
@@ -21,7 +21,12 @@ export default function DashboardPage() {
         <Link href="/" className="text-lg font-semibold tracking-tight">
           iloveppt
         </Link>
-        <UserButton />
+        <nav className="flex items-center gap-4 text-sm">
+          <Link href="/sources" className="text-zinc-600 hover:underline dark:text-zinc-300">
+            Source documents
+          </Link>
+          <UserButton />
+        </nav>
       </header>
 
       <section className="flex flex-col gap-3">
@@ -89,7 +94,7 @@ async function DeckGrid() {
             <span>
               {deck.slideCount} slides · updated {dateFormat.format(deck.updatedAt)}
             </span>
-            <DeleteDeckButton deckId={deck.id} deckTitle={deck.title} action={deleteDeck} />
+            <ConfirmDeleteButton id={deck.id} name={deck.title} action={deleteDeck} />
           </div>
         </li>
       ))}
