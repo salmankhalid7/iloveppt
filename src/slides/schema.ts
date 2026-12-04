@@ -90,6 +90,22 @@ const actionTitle = words(LIMITS.actionTitleWords, "Action title").describe(
 // Slide types (Phase 1 layouts)
 // ---------------------------------------------------------------------------
 
+// ---------------------------------------------------------------------------
+// Layout variants (PLAN.md §7 stage 4). Optional: when absent the layout
+// selector (src/slides/layoutSelect.ts) picks one from the content. Stored when
+// chosen by the user or by the fit step, so editor and exporters agree.
+// ---------------------------------------------------------------------------
+
+export const VARIANTS = {
+  statement: ["plain", "emphasis"],
+  big_stat: ["side", "stacked"],
+  three_points: ["columns", "rows"],
+  quote: ["large", "standard"],
+} as const;
+
+const variant = <T extends keyof typeof VARIANTS>(type: T) =>
+  z.enum(VARIANTS[type]).optional().describe("Layout variant; set by the app, not the writer");
+
 export const TitleSlide = z.object({
   ...baseNoSource,
   type: z.literal("title"),
@@ -109,6 +125,7 @@ export const SectionDividerSlide = z.object({
 export const StatementSlide = z.object({
   ...base,
   type: z.literal("statement"),
+  variant: variant("statement"),
   title: actionTitle.describe("The one big sentence"),
   support: words(LIMITS.subtitleWords, "Supporting line").optional(),
 });
@@ -116,6 +133,7 @@ export const StatementSlide = z.object({
 export const BigStatSlide = z.object({
   ...base,
   type: z.literal("big_stat"),
+  variant: variant("big_stat"),
   title: actionTitle,
   stat: z.object({
     value: z
@@ -132,6 +150,7 @@ export const BigStatSlide = z.object({
 export const ThreePointsSlide = z.object({
   ...base,
   type: z.literal("three_points"),
+  variant: variant("three_points"),
   title: actionTitle,
   points: z
     .array(
@@ -237,6 +256,7 @@ export const ChartTakeawaySlide = z.object({
 export const QuoteSlide = z.object({
   ...base,
   type: z.literal("quote"),
+  variant: variant("quote"),
   title: actionTitle.optional(),
   quote: words(LIMITS.quoteWords, "Quote"),
   attribution: z.object({

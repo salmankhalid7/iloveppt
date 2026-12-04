@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { SAMPLE_SLIDES } from "@/slides/fixtures";
-import { BIG_STAT_SIDE_BY_SIDE_MAX_CHARS } from "@/slides/layouts/BigStatLayout";
+import { BIG_STAT_SIDE_MAX_CHARS as BIG_STAT_SIDE_BY_SIDE_MAX_CHARS } from "@/slides/layoutSelect";
 import { type Slide, type SlideOfType, SlideSchema } from "@/slides/schema";
 import { SlideView } from "@/slides/SlideView";
 
@@ -11,7 +11,7 @@ import { SlideView } from "@/slides/SlideView";
  * so it isn't shown; units appear inside the formatted values.
  */
 function visibleText(value: unknown, key = ""): string[] {
-  if (["id", "type", "sourceRefs", "notes", "kind", "highlight", "unit"].includes(key)) return [];
+  if (["id", "type", "sourceRefs", "notes", "kind", "highlight", "unit", "variant"].includes(key)) return [];
   if (key === "series" && Array.isArray(value) && value.length === 1) return [];
   if (typeof value === "string") return [value];
   if (Array.isArray(value)) return value.flatMap((v) => visibleText(v));

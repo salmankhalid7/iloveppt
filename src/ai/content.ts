@@ -1,5 +1,6 @@
 import "server-only";
 import { z } from "zod";
+import { arrangeDeck } from "@/slides/layoutSelect";
 import { DeckSchema, SlideSchema, type DeckContent, type Slide, type SlideType, type StyleFamily } from "@/slides/schema";
 import { AiOutputError, AiRefusalError, generateStructured, type AiDeps } from "./client";
 import { slideFactText, ungroundedNumbers } from "./grounding";
@@ -45,8 +46,10 @@ export function writerSchemaFor(plan: OutlineSlide, available: Sentence[]) {
     ? z.array(z.number().int().refine((id) => byId.has(id), "Cite only the sentence ids you were given")).max(12)
     : z.array(z.number().int()).max(0);
 
-  return layoutSchema(plan.type)
-    .omit({ id: true, type: true, title: true })
+  // id/type/title are fixed by the plan; variant is chosen by the layout selector.
+  const shape = layoutSchema(plan.type);
+  return shape
+    .omit({ id: true, type: true, title: true, ...("variant" in shape.shape ? { variant: true } : {}) })
     .extend({ sourceRefs: refs.describe("Ids of the sentences this slide's content comes from") })
     .superRefine((value, ctx) => {
       const cited = (value.sourceRefs as number[]).map((id) => byId.get(id)).filter((s): s is Sentence => !!s);
@@ -136,6 +139,8 @@ export interface WrittenDeck {
   deck: DeckContent;
   /** Indexes of slides that fell back to a plain layout. */
   fallbacks: number[];
+  /** Indexes of slides that still repeat the previous slide's layout. */
+  repeats: number[];
   costUsd: number;
   promptVersion: string;
 }
@@ -152,14 +157,17 @@ export async function writeSlides(
     writeSlide(userId, { deckTitle: outline.deckTitle, audience: brief.audience, goal: brief.goal, outlineTitles, index }, plan, sentences, deps),
   );
 
+  // Stage 4: pick each slide's layout variant; avoid the same layout twice in a row.
+  const arranged = arrangeDeck(written.map((w) => w.slide));
   const deck = DeckSchema.parse({
     title: outline.deckTitle,
     styleFamily: brief.styleFamily,
-    slides: written.map((w) => w.slide),
+    slides: arranged.slides,
   });
   return {
     deck,
     fallbacks: written.flatMap((w, i) => (w.fallback ? [i] : [])),
+    repeats: arranged.repeats,
     costUsd: Number(written.reduce((sum, w) => sum + w.costUsd, 0).toFixed(6)),
     promptVersion: CONTENT_PROMPT_VERSION,
   };

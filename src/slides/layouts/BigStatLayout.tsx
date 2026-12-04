@@ -1,10 +1,8 @@
+import { variantOf } from "../layoutSelect";
 import { colorVar, typeStyle } from "../text";
 import { columns, GRID, space } from "../tokens";
 import { ActionTitle, ContentArea, Rule, SourceLine } from "./parts";
 import type { LayoutProps } from "./types";
-
-/** Stat values longer than this get the full width, with points underneath. */
-export const BIG_STAT_SIDE_BY_SIDE_MAX_CHARS = 5;
 
 /**
  * One huge number as the focal point. Short values sit left with supporting
@@ -13,7 +11,8 @@ export const BIG_STAT_SIDE_BY_SIDE_MAX_CHARS = 5;
  */
 export function BigStatLayout({ slide }: LayoutProps<"big_stat">) {
   const points = slide.points ?? [];
-  const sideBySide = slide.stat.value.length <= BIG_STAT_SIDE_BY_SIDE_MAX_CHARS && points.length > 0;
+  // "side" only when the value is short and there are points (see layoutSelect).
+  const sideBySide = variantOf(slide) === "side";
   const statCols = sideBySide ? columns(1, 6) : columns(1, 12);
   const pointCols = sideBySide ? columns(7, 6) : columns(1, 12);
 

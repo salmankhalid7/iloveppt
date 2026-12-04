@@ -106,4 +106,21 @@ export const SAMPLE_SLIDES: Slide[] = [
     },
     takeaway: "Sales can focus on the twenty largest accounts",
   },
+  {
+    id: "s14",
+    type: "three_points",
+    title: "Three changes deliver most of the saving within a year",
+    points: [
+      { heading: "Plan shifts from demand", body: "Set daily headcount from the order forecast instead of fixed weekly rotas" },
+      { heading: "Clear slow-moving stock", body: "Return, discount or write off items that have not moved for a year" },
+      { heading: "Share equipment between sites", body: "Pool forklifts across the two Riverside warehouses to cut idle hours" },
+    ],
+  },
+  {
+    id: "s15",
+    type: "statement",
+    variant: "emphasis",
+    title: "Most of the saving needs no new systems",
+    support: "Planning and stock decisions change; the software stays the same.",
+  },
 ];

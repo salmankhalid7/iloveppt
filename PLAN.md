@@ -364,7 +364,7 @@ Estimates assume one developer at ~20 hours/week. Expect real time to be 1.5–2
 - [x] Source doc upload (PDF, DOCX, text, paste) → extracted text → `source_docs` (`/sources`; 4 MB cap until R2 direct upload; original file not stored yet)
 - [x] Story planner (stage 2) with source sentence IDs (`src/ai/planOutline.ts`; sentence splitter + number grounding in `src/ai/`; not yet run against the real API)
 - [x] Content writer (stage 3), one call per slide in parallel (`src/ai/content.ts`; planned titles/layouts kept; grounded numbers incl. chart values; plain fallback slide on failure)
-- [ ] Layout selector (stage 4)
+- [x] Layout selector (stage 4) (`src/slides/layoutSelect.ts`: variants by content amount, no repeats; new variants three_points rows, statement emphasis)
 - [ ] `src/slides/fit.ts` + shortening loop (stage 5)
 - [ ] "New deck" flow: brief form → progress screen → deck opens
 - [ ] Unverified-number check

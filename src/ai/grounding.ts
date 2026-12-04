@@ -46,7 +46,7 @@ export function needsSource(n: FoundNumber): boolean {
  * Fields that hold metadata, not claims: who presents, when, how to get in
  * touch, and the source caption itself. Their numbers don't need citing.
  */
-const NOT_CLAIMS = new Set(["id", "type", "sourceRefs", "notes", "presenter", "date", "contact", "source", "kind", "highlight", "unit"]);
+const NOT_CLAIMS = new Set(["id", "type", "sourceRefs", "notes", "presenter", "date", "contact", "source", "kind", "highlight", "unit", "variant"]);
 
 /**
  * Everything on a slide that states a fact, as one string: text fields plus

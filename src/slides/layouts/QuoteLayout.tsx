@@ -1,18 +1,16 @@
-import { countWords } from "../schema";
+import { variantOf } from "../layoutSelect";
 import { colorVar, keepHyphens, typeStyle } from "../text";
 import { columns, space, TYPE } from "../tokens";
 import { ActionTitle, ContentArea, SourceLine } from "./parts";
 import type { LayoutProps } from "./types";
-
-/** Quotes up to this many words use display size; longer ones drop to title size. */
-export const QUOTE_DISPLAY_MAX_WORDS = 18;
 
 /**
  * A customer or expert quote. Short quotes are set large; the heading font
  * (serif in editorial) carries the voice. Big quote mark in the accent colour.
  */
 export function QuoteLayout({ slide }: LayoutProps<"quote">) {
-  const big = countWords(slide.quote) <= QUOTE_DISPLAY_MAX_WORDS;
+  // "large" only for short quotes (see layoutSelect).
+  const big = variantOf(slide) === "large";
   const role = big ? "display" : "title";
   return (
     <ContentArea>
