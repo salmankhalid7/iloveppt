@@ -11,8 +11,12 @@ The full plan, phases and checklist are in `PLAN.md`. Read it at the start of ev
 - `npm test` — Vitest unit tests
 - `npm run lint`
 - `npm run db:push` / `db:generate` / `db:studio` — drizzle-kit (needs `DATABASE_URL`)
+- `npm run test:visual` — Playwright screenshots of every slide vs `tests/visual/__snapshots__` (builds and serves on :3100)
+- `npm run test:visual:update` — approve new snapshots, only after an intended visual change (look at them first)
+- `npm run preview:slides [-- filter]` — render slides to `previews/*.png` + `index.html` (needs the app running on :3000)
 
 Run `npm run typecheck`, `npm run lint` and `npm test` before finishing any task.
+Run `npm run test:visual` too when a change touches anything under `src/slides/`.
 
 ## Stack notes (versions differ from older training data)
 - Next.js 16: middleware is `src/proxy.ts`. Check `node_modules/next/dist/docs/` before using a Next API.
