@@ -111,3 +111,27 @@ export function averageCharWidth(text: string, style: TextStyle): number {
   const chars = [...text].length;
   return chars ? textWidth(text, style) / chars : style.size * 0.5;
 }
+
+/**
+ * Where the first baseline sits inside a CSS line box of `lineHeight` px:
+ * half-leading above the font's ascent (hhea metrics, as browsers use).
+ */
+export function baselineOffset(style: TextStyle, lineHeight: number): number {
+  const font = loadFont(style.family, style.weight);
+  const ascent = (font.ascent * style.size) / font.unitsPerEm;
+  const descent = (Math.abs(font.descent) * style.size) / font.unitsPerEm;
+  return (lineHeight - (ascent + descent)) / 2 + ascent;
+}
+
+/**
+ * Where PowerPoint (and LibreOffice) put the first baseline in a paragraph
+ * with "Exactly" line spacing: at the font's ascent share of the line. CSS
+ * instead centres the font box in the line (baselineOffset). Their difference
+ * is how far to move a text box so exported text lines up with the editor.
+ */
+export function exactSpacingBaseline(style: TextStyle, lineHeight: number): number {
+  const font = loadFont(style.family, style.weight);
+  const ascent = font.ascent;
+  const descent = Math.abs(font.descent);
+  return (lineHeight * ascent) / (ascent + descent);
+}

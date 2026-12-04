@@ -13,6 +13,7 @@ The full plan, phases and checklist are in `PLAN.md`. Read it at the start of ev
 - `npm run db:push` / `db:generate` / `db:studio` — drizzle-kit (needs `DATABASE_URL`)
 - `npm run test:visual` — Playwright screenshots of every slide vs `tests/visual/__snapshots__` (builds and serves on :3100)
 - `npm run test:visual:update` — approve new snapshots, only after an intended visual change (look at them first)
+- `npm run export:samples` — sample decks → `previews/pptx/*.pptx`
 - `npm run worker` — background worker (pg-boss jobs) against `.env.local`; health on :8080
 - `npm run preview:slides [-- filter]` — render slides to `previews/*.png` + `index.html` (needs the app running on :3000)
 
@@ -30,6 +31,7 @@ Run `npm run test:visual` too when a change touches anything under `src/slides/`
 ## Rules
 1. **One slide JSON format drives everything** (editor, AI, quality check, exports). `src/slides/schema.ts` is the source of truth.
 2. Layouts and exporters use **design tokens** from `src/slides/tokens.ts` only. No hard-coded sizes or hex colors in layouts.
+   Every layout in `src/slides/layouts/` has a twin exporter in `src/export/pptx/layouts.ts`: change both together.
 3. Every query on user data goes through the ownership helpers in `src/lib/auth.ts` (`requireUserId`, `getOwnedDeck`, …). Never query user-owned tables by ID alone.
 4. Never trust `slides` from the DB or the AI without `DeckSchema.parse()`.
 5. Validate all external input (API bodies, AI output, webhooks) with Zod. Verify every webhook signature.

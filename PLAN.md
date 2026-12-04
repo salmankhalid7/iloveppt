@@ -373,7 +373,8 @@ Estimates assume one developer at ~20 hours/week. Expect real time to be 1.5–2
 ### Phase 3: Export (weeks 6–8)
 - [x] Worker service with pg-boss (`worker/index.ts`, `npm run worker`, `Dockerfile.worker`; deck generation runs as a job when `WORKER_ENABLED=1`; tested locally against Neon)
 - [ ] Deploy the worker to Railway or Fly (needs your account; set DATABASE_URL, ANTHROPIC_API_KEY; then WORKER_ENABLED=1 on Vercel)
-- [ ] PPTX exporter for every layout (shared tokens)
+- [x] PPTX exporter for every layout (shared tokens) (`src/export/pptx/`: scene per layout → PptxGenJS; native text boxes, bulleted paragraphs, native editable charts; baselines corrected to within ~3px of the editor in LibreOffice)
+  - Known gap: Playfair's lining numerals can't be switched on in a .pptx, so editorial-dark numbers show old-style figures in PowerPoint
 - [ ] PDF export
 - [ ] Upload to R2 + download links; `exports` table
 - [ ] Fidelity test with LibreOffice in CI
