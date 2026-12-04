@@ -4,6 +4,9 @@ import { and, desc, eq } from "drizzle-orm";
 import { z } from "zod";
 import { getDb } from "@/db";
 import { decks, users, type Deck } from "@/db/schema";
+import { SlidesSchema, type Slide } from "@/slides/schema";
+
+export type OwnedDeck = Omit<Deck, "slides"> & { slides: Slide[] };
 
 /**
  * Returns the signed-in user's Clerk ID. Redirects to sign-in when called from
@@ -33,7 +36,7 @@ export async function ensureUserRow(): Promise<string> {
 const deckIdSchema = z.uuid();
 
 /** The deck if it exists and belongs to the signed-in user, otherwise null. */
-export async function getOwnedDeck(deckId: string): Promise<Deck | null> {
+export async function getOwnedDeck(deckId: string): Promise<OwnedDeck | null> {
   const userId = await requireUserId();
   const parsed = deckIdSchema.safeParse(deckId);
   if (!parsed.success) return null;
@@ -43,7 +46,9 @@ export async function getOwnedDeck(deckId: string): Promise<Deck | null> {
     .from(decks)
     .where(and(eq(decks.id, parsed.data), eq(decks.userId, userId)))
     .limit(1);
-  return deck ?? null;
+  if (!deck) return null;
+  // Never trust stored slides: throws if the jsonb doesn't match the schema.
+  return { ...deck, slides: SlidesSchema.parse(deck.slides) };
 }
 
 /** All decks owned by the signed-in user, newest first. */

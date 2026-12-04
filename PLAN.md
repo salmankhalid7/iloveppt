@@ -349,7 +349,7 @@ Estimates assume one developer at ~20 hours/week. Expect real time to be 1.5–2
 - **Done when:** you can sign in, a user row appears in Postgres, and the app is live on iloveppt.app.
 
 ### Phase 1: Design engine (weeks 2–4)
-- [ ] `src/slides/schema.ts`: Zod slide and deck schemas with hard limits
+- [x] `src/slides/schema.ts`: Zod slide and deck schemas with hard limits (10 Phase 1 slide types; `getOwnedDeck` parses slides)
 - [ ] `src/slides/tokens.ts`: grid, spacing, type scale, colors, `consulting` + `editorial_dark`
 - [ ] `ScaledSlide` + `SlideView`
 - [ ] Layouts: `title`, `big_stat`, `three_points`, `section_divider`, `statement`
