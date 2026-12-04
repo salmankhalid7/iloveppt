@@ -338,7 +338,7 @@ Estimates assume one developer at ~20 hours/week. Expect real time to be 1.5–2
 
 ### Phase 0: Setup (week 1)
 - [x] Create the Next.js + TypeScript project (code done 2026-12-04)
-- [ ] Push to GitHub
+- [x] Push to GitHub (private repo salmankhalid7/iloveppt)
 - [ ] Create Clerk, Neon and R2 accounts; fill in `.env.local` (copy from `.env.example`)
 - [x] Add Drizzle with `users` and `decks` tables (code done)
 - [ ] Run `npm run db:push` against Neon
