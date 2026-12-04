@@ -42,9 +42,38 @@ export function needsSource(n: FoundNumber): boolean {
   return n.qualified || n.value > 10 || !Number.isInteger(n.value);
 }
 
+/**
+ * Fields that hold metadata, not claims: who presents, when, how to get in
+ * touch, and the source caption itself. Their numbers don't need citing.
+ */
+const NOT_CLAIMS = new Set(["id", "type", "sourceRefs", "notes", "presenter", "date", "contact", "source", "kind", "highlight", "unit"]);
+
+/**
+ * Everything on a slide that states a fact, as one string: text fields plus
+ * chart values (so a chart can't show numbers the source doesn't have).
+ */
+export function slideFactText(slide: unknown): string {
+  const parts: string[] = [];
+  const walk = (value: unknown, key: string) => {
+    if (NOT_CLAIMS.has(key)) return;
+    if (typeof value === "string") parts.push(value);
+    else if (typeof value === "number") parts.push(String(value));
+    else if (Array.isArray(value)) value.forEach((v) => walk(v, ""));
+    else if (value && typeof value === "object") for (const [k, v] of Object.entries(value)) walk(v, k);
+  };
+  walk(slide, "");
+  return parts.join(" \n ");
+}
+
 /** Numbers in `text` that need a source but don't appear in any cited sentence. */
 export function ungroundedNumbers(text: string, citedSentences: Sentence[]): string[] {
-  const available = new Set(citedSentences.flatMap((s) => findNumbers(s.text).map((n) => n.value)));
+  // "$1,300,000" in the source supports "1.3" with a "$M" unit (and K/B the same way).
+  const scales = [1, 1e3, 1e6, 1e9, 1e-3, 1e-6, 1e-9];
+  const available = new Set(
+    citedSentences.flatMap((s) =>
+      findNumbers(s.text).flatMap((n) => scales.map((k) => Number((n.value * k).toPrecision(12)))),
+    ),
+  );
   const missing: string[] = [];
   for (const n of findNumbers(text)) {
     if (needsSource(n) && !available.has(n.value) && !missing.includes(n.raw)) missing.push(n.raw);

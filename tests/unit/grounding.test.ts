@@ -88,3 +88,28 @@ describe("ungroundedNumbers", () => {
     expect(ungroundedNumbers("Three changes, 3 steps, top 5 risks", cited)).toEqual([]);
   });
 });
+
+describe("chart-scale and slide-level grounding", () => {
+  it("accepts the same value written at a different scale", async () => {
+    const cited = splitSentences("Revenue reached $1,300,000 last year.");
+    expect(ungroundedNumbers("1.3", cited)).toEqual([]);
+    expect(ungroundedNumbers("1300", cited)).toEqual([]);
+    expect(ungroundedNumbers("1.4", cited)).toEqual(["1.4"]);
+  });
+
+  it("slideFactText includes claims and chart values but not metadata", async () => {
+    const { slideFactText } = await import("@/ai/grounding");
+    const text = slideFactText({
+      id: "s9",
+      type: "chart_takeaway",
+      title: "Revenue tripled",
+      chart: { kind: "column", categories: ["2024", "2025"], series: [{ name: "ARR", values: [0.4, 1.3] }], unit: "$M", highlight: 1 },
+      takeaway: "Self-serve drives 60% of growth",
+      source: "Billing data, Q3 2026",
+      sourceRefs: [12, 40],
+      notes: "Mention the 2027 target",
+    });
+    for (const s of ["Revenue tripled", "2024", "0.4", "1.3", "60%"]) expect(text).toContain(s);
+    for (const s of ["Q3 2026", "12", "40", "2027", "s9"]) expect(text).not.toContain(s);
+  });
+});
