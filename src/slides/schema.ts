@@ -78,6 +78,9 @@ const base = {
     .describe("Ids of source-document sentences this slide's facts and numbers come from"),
 };
 
+/** Cover and divider slides carry no facts, so they have no source line. */
+const baseNoSource = { id: base.id, notes: base.notes, sourceRefs: base.sourceRefs };
+
 const actionTitle = words(LIMITS.actionTitleWords, "Action title").describe(
   `A full-sentence point, at most ${LIMITS.actionTitleWords} words`,
 );
@@ -87,7 +90,7 @@ const actionTitle = words(LIMITS.actionTitleWords, "Action title").describe(
 // ---------------------------------------------------------------------------
 
 export const TitleSlide = z.object({
-  ...base,
+  ...baseNoSource,
   type: z.literal("title"),
   title: words(LIMITS.titleSlideTitleWords, "Title"),
   subtitle: words(LIMITS.subtitleWords, "Subtitle").optional(),
@@ -96,7 +99,7 @@ export const TitleSlide = z.object({
 });
 
 export const SectionDividerSlide = z.object({
-  ...base,
+  ...baseNoSource,
   type: z.literal("section_divider"),
   title: words(LIMITS.sectionTitleWords, "Section title"),
   kicker: words(4, "Kicker").optional().describe("Small label above the title, e.g. 'Part 2'"),

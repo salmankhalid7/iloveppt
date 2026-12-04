@@ -1,4 +1,9 @@
+import { BigStatLayout } from "./BigStatLayout";
 import { PlaceholderLayout } from "./Placeholder";
+import { SectionDividerLayout } from "./SectionDividerLayout";
+import { StatementLayout } from "./StatementLayout";
+import { ThreePointsLayout } from "./ThreePointsLayout";
+import { TitleLayout } from "./TitleLayout";
 import type { LayoutRegistry } from "./types";
 
 /**
@@ -7,11 +12,11 @@ import type { LayoutRegistry } from "./types";
  * here is a type error.
  */
 export const LAYOUTS: LayoutRegistry = {
-  title: PlaceholderLayout,
-  section_divider: PlaceholderLayout,
-  statement: PlaceholderLayout,
-  big_stat: PlaceholderLayout,
-  three_points: PlaceholderLayout,
+  title: TitleLayout,
+  section_divider: SectionDividerLayout,
+  statement: StatementLayout,
+  big_stat: BigStatLayout,
+  three_points: ThreePointsLayout,
   two_column_compare: PlaceholderLayout,
   timeline: PlaceholderLayout,
   chart_takeaway: PlaceholderLayout,

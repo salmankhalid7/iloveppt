@@ -12,6 +12,9 @@ export function typeStyle(role: TypeRole, color: ColorRole = "text"): CSSPropert
     letterSpacing: t.tracking ? `${t.tracking}em` : undefined,
     textTransform: t.uppercase ? "uppercase" : undefined,
     color: colorVar(color),
+    // Serif fonts like Playfair default to old-style figures; numbers in slides
+    // must sit on the baseline so stats and labels never collide.
+    fontVariantNumeric: "lining-nums",
     margin: 0,
   };
 }
