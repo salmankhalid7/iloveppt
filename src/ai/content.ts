@@ -151,11 +151,15 @@ export async function writeSlides(
   outline: Outline,
   sentences: Sentence[],
   deps?: AiDeps,
+  onProgress?: (done: number, total: number) => void | Promise<void>,
 ): Promise<WrittenDeck> {
   const outlineTitles = outline.slides.map((s) => s.title);
-  const written = await mapLimit(outline.slides, WRITE_CONCURRENCY, (plan, index) =>
-    writeSlide(userId, { deckTitle: outline.deckTitle, audience: brief.audience, goal: brief.goal, outlineTitles, index }, plan, sentences, deps),
-  );
+  let done = 0;
+  const written = await mapLimit(outline.slides, WRITE_CONCURRENCY, async (plan, index) => {
+    const slide = await writeSlide(userId, { deckTitle: outline.deckTitle, audience: brief.audience, goal: brief.goal, outlineTitles, index }, plan, sentences, deps);
+    await onProgress?.(++done, outline.slides.length);
+    return slide;
+  });
 
   // Stage 4: pick each slide's layout variant; avoid the same layout twice in a row.
   const arranged = arrangeDeck(written.map((w) => w.slide));

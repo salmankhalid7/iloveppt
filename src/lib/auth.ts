@@ -4,6 +4,7 @@ import { and, desc, eq, sql } from "drizzle-orm";
 import { z } from "zod";
 import { getDb } from "@/db";
 import { decks, users, type Deck } from "@/db/schema";
+import { effectiveStatus } from "@/lib/generation";
 import { SlideSchema, SlidesSchema, StyleFamilySchema, type Slide, type StyleFamily } from "@/slides/schema";
 
 export type OwnedDeck = Omit<Deck, "slides" | "styleFamily"> & { slides: Slide[]; styleFamily: StyleFamily };
@@ -59,6 +60,7 @@ export interface DeckSummary {
   title: string;
   styleFamily: StyleFamily;
   slideCount: number;
+  status: "ready" | "generating" | "failed";
   /** First slide for the thumbnail; null when the deck is empty or the slide is invalid. */
   firstSlide: Slide | null;
   updatedAt: Date;
@@ -73,6 +75,8 @@ export async function listOwnedDecks(): Promise<DeckSummary[]> {
       title: decks.title,
       styleFamily: decks.styleFamily,
       updatedAt: decks.updatedAt,
+      status: decks.status,
+      generation: decks.generation,
       slideCount: sql<number>`jsonb_array_length(${decks.slides})`.mapWith(Number),
       firstSlide: sql<unknown>`${decks.slides} -> 0`,
     })
@@ -80,8 +84,13 @@ export async function listOwnedDecks(): Promise<DeckSummary[]> {
     .where(eq(decks.userId, userId))
     .orderBy(desc(decks.updatedAt));
 
-  return rows.map((row) => {
+  return rows.map(({ generation, ...row }) => {
     const first = SlideSchema.safeParse(row.firstSlide);
-    return { ...row, styleFamily: storedFamily.parse(row.styleFamily), firstSlide: first.success ? first.data : null };
+    return {
+      ...row,
+      status: effectiveStatus(row.status, generation).status,
+      styleFamily: storedFamily.parse(row.styleFamily),
+      firstSlide: first.success ? first.data : null,
+    };
   });
 }

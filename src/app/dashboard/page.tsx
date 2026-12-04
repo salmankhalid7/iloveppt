@@ -51,7 +51,12 @@ export default function DashboardPage() {
       </section>
 
       <section className="flex flex-col gap-4">
-        <h1 className="text-2xl font-semibold tracking-tight">Your decks</h1>
+        <div className="flex items-center justify-between gap-4">
+          <h1 className="text-2xl font-semibold tracking-tight">Your decks</h1>
+          <Link href="/decks/new" className="rounded-full bg-foreground px-4 py-2 text-sm font-medium text-background">
+            New deck
+          </Link>
+        </div>
         <Suspense fallback={<p className="text-zinc-500">Loading decks…</p>}>
           <DeckGrid />
         </Suspense>
@@ -84,7 +89,13 @@ async function DeckGrid() {
                 </ScaledSlide>
               ) : (
                 <div className="flex aspect-video items-center justify-center bg-zinc-100 text-sm text-zinc-500 dark:bg-zinc-900">
-                  {deck.slideCount === 0 ? "Empty deck" : "Preview unavailable"}
+                  {deck.status === "generating"
+                    ? "Generating…"
+                    : deck.status === "failed"
+                      ? "Generation failed"
+                      : deck.slideCount === 0
+                        ? "Empty deck"
+                        : "Preview unavailable"}
                 </div>
               )}
             </div>

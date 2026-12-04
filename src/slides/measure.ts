@@ -1,4 +1,4 @@
-import { createRequire } from "node:module";
+import path from "node:path";
 import * as fontkit from "fontkit";
 import { STYLE_FAMILIES, TYPE, type TypeRole } from "./tokens";
 import type { StyleFamily } from "./schema";
@@ -11,8 +11,6 @@ import type { StyleFamily } from "./schema";
  * Only the Latin subset is loaded; other scripts measure with the .notdef
  * width, which the quality check (real render) catches.
  */
-
-const require = createRequire(import.meta.url);
 
 const FONT_FILES: Record<string, Record<number, string>> = {
   Inter: {
@@ -38,7 +36,9 @@ function loadFont(family: string, weight: number): fontkit.Font {
   const key = `${family}:${best}`;
   let font = cache.get(key);
   if (!font) {
-    font = fontkit.openSync(require.resolve(weights[best])) as fontkit.Font;
+    // Resolved from the project root, not via import.meta.url, which bundlers
+    // rewrite. These files are listed in next.config outputFileTracingIncludes.
+    font = fontkit.openSync(path.join(process.cwd(), "node_modules", weights[best])) as fontkit.Font;
     cache.set(key, font);
   }
   return font;

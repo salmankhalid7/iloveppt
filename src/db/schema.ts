@@ -25,6 +25,10 @@ export const decks = pgTable(
     sourceDocId: uuid("source_doc_id"),
     // Always validate with DeckSchema.parse() (src/slides/schema.ts, Phase 1) on read and write.
     slides: jsonb("slides").notNull().default([]),
+    /** "ready" | "generating" | "failed" */
+    status: text("status").notNull().default("ready"),
+    /** AI generation progress and report (src/ai/generateDeck.ts GenerationState); null for hand-made decks. */
+    generation: jsonb("generation"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true })
       .notNull()
