@@ -32,6 +32,16 @@ vi.mock("@/db", () => ({
   }),
 }));
 
+// Stored export files: record what would be deleted.
+const deletedFiles: string[][] = [];
+vi.mock("@/lib/exportFiles", () => ({
+  exportKeysFor: async (_userId: string, deckId?: string) => (deckId ? [`exports/user_a/${deckId}/x.pptx`] : []),
+  deleteStoredFiles: async (keys: string[]) => {
+    deletedFiles.push(keys);
+    return 0;
+  },
+}));
+
 const { createDeckFromSample, deleteOwnedDeck } = await import("@/lib/decks");
 const { SAMPLE_DECKS } = await import("@/slides/samples");
 
@@ -43,6 +53,7 @@ beforeEach(() => {
   inserted.length = 0;
   deleteWhere.mockReset();
   deleteReturns = [];
+  deletedFiles.length = 0;
 });
 
 describe("createDeckFromSample", () => {
@@ -77,9 +88,16 @@ describe("deleteOwnedDeck", () => {
     expect(params).toEqual([DECK_ID, "user_a"]);
   });
 
-  it("returns false when nothing matched (someone else's deck)", async () => {
+  it("returns false when nothing matched (someone else's deck) and keeps its files", async () => {
     deleteReturns = [];
     await expect(deleteOwnedDeck(DECK_ID)).resolves.toBe(false);
+    expect(deletedFiles).toEqual([]);
+  });
+
+  it("deletes the deck's exported files too", async () => {
+    deleteReturns = [{ id: DECK_ID }];
+    await deleteOwnedDeck(DECK_ID);
+    expect(deletedFiles).toEqual([[`exports/user_a/${DECK_ID}/x.pptx`]]);
   });
 
   it("ignores ids that aren't uuids", async () => {

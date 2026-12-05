@@ -376,7 +376,8 @@ Estimates assume one developer at ~20 hours/week. Expect real time to be 1.5–2
 - [x] PPTX exporter for every layout (shared tokens) (`src/export/pptx/`: scene per layout → PptxGenJS; native text boxes, bulleted paragraphs, native editable charts; baselines corrected to within ~3px of the editor in LibreOffice)
   - Known gap: Playfair's lining numerals can't be switched on in a .pptx, so editorial-dark numbers show old-style figures in PowerPoint
 - [x] PDF export (`src/export/pdf.ts`: Chromium prints `/print/[deckId]` via a signed 10-minute link, vector text + embedded fonts, lining numerals kept; `/print/sample/[slug]` for tests)
-- [ ] Upload to R2 + download links; `exports` table
+- [x] Upload to R2 + download links; `exports` table (`src/lib/storage.ts`: R2 with 5-minute signed links, local `.exports/` in dev; export-deck job; Export panel on the deck page; files deleted with deck/account)
+- [ ] Create the R2 bucket and keys, set R2_* on the web app and worker (needs your Cloudflare account)
 - [ ] Fidelity test with LibreOffice in CI
 - **Done when:** exports open cleanly in PowerPoint and Google Slides (via import), and the fidelity test passes for all sample decks.
 

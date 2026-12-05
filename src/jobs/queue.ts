@@ -1,6 +1,7 @@
 import { PgBoss } from "pg-boss";
 import { z } from "zod";
 import { BriefSchema } from "@/ai/outline";
+import { ExportJobSchema, type ExportJob } from "./exportJob";
 
 /**
  * Background jobs (PLAN.md §4): pg-boss, a job queue stored in Postgres, so
@@ -10,6 +11,7 @@ import { BriefSchema } from "@/ai/outline";
 
 export const QUEUES = {
   generateDeck: "generate-deck",
+  exportDeck: "export-deck",
 } as const;
 
 /** Payload of a generate-deck job. Validated again by the worker. */
@@ -27,6 +29,13 @@ export const QUEUE_OPTIONS = {
     expireInSeconds: 600,
     retryLimit: 1,
     retryDelay: 30,
+    retentionSeconds: 7 * 24 * 3600,
+  },
+  [QUEUES.exportDeck]: {
+    // PPTX takes about a second, PDF a few; retry once if the worker dies.
+    expireInSeconds: 300,
+    retryLimit: 1,
+    retryDelay: 10,
     retentionSeconds: 7 * 24 * 3600,
   },
 } as const;
@@ -77,6 +86,14 @@ function getSender(): Promise<PgBoss> {
     throw err;
   });
   return sender;
+}
+
+export async function enqueueExport(job: ExportJob): Promise<string> {
+  const data = ExportJobSchema.parse(job);
+  const boss = await getSender();
+  const id = await boss.send(QUEUES.exportDeck, data, { singletonKey: data.exportId });
+  if (!id) throw new Error(`export-deck job for ${data.exportId} was not queued`);
+  return id;
 }
 
 export async function enqueueGenerateDeck(job: GenerateDeckJob): Promise<string> {

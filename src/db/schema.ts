@@ -1,7 +1,7 @@
 import { index, integer, jsonb, numeric, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
 
 // Tables are added in the phase that needs them (PLAN.md §5). Still to come:
-// deck_versions, brand_kits, templates, exports, subscriptions.
+// deck_versions, brand_kits, templates, subscriptions.
 
 export const users = pgTable("users", {
   // Clerk user ID, e.g. "user_2abc..."
@@ -63,6 +63,35 @@ export const sourceDocs = pgTable(
 );
 
 /**
+ * A PPTX or PDF file made from a deck. Filled by the export job; the file
+ * itself lives in storage (R2) under storageKey.
+ */
+export const exportsTable = pgTable(
+  "exports",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    deckId: uuid("deck_id")
+      .notNull()
+      .references(() => decks.id, { onDelete: "cascade" }),
+    // Denormalised owner, so every export query can filter by user directly.
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    /** "pptx" | "pdf" */
+    format: text("format").notNull(),
+    /** "queued" | "running" | "done" | "failed" */
+    status: text("status").notNull().default("queued"),
+    storageKey: text("storage_key"),
+    sizeBytes: integer("size_bytes"),
+    /** Safe to show the user. */
+    error: text("error"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    finishedAt: timestamp("finished_at", { withTimezone: true }),
+  },
+  (t) => [index("exports_deck_created_idx").on(t.deckId, t.createdAt), index("exports_user_idx").on(t.userId)],
+);
+
+/**
  * One row per AI call, with its real cost (PLAN.md §7). Kept even if the call
  * failed validation, so retries show up in the cost.
  */
@@ -95,3 +124,4 @@ export type User = typeof users.$inferSelect;
 export type Deck = typeof decks.$inferSelect;
 export type UsageEvent = typeof usageEvents.$inferInsert;
 export type SourceDoc = typeof sourceDocs.$inferSelect;
+export type ExportRow = typeof exportsTable.$inferSelect;

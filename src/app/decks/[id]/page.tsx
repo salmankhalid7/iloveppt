@@ -11,8 +11,13 @@ import { ScaledSlide } from "@/slides/ScaledSlide";
 import { SlideView } from "@/slides/SlideView";
 import { STYLE_FAMILIES } from "@/slides/tokens";
 import { deleteDeckAndLeave } from "./actions";
+import { latestOwnedExports } from "@/lib/exports";
+import { ExportPanel } from "./ExportPanel";
 import { GenerationProgress } from "./GenerationProgress";
 import { SourcesPanel } from "./SourcesPanel";
+
+// PDF export runs after the export action responds when there's no worker (local dev).
+export const maxDuration = 120;
 
 export default function DeckPage({ params }: PageProps<"/decks/[id]">) {
   return (
@@ -91,6 +96,12 @@ async function DeckContent({ params }: { params: Promise<{ id: string }> }) {
           fully write, or a number not found in the source).
         </p>
       )}
+      <ExportPanel
+        deckId={deck.id}
+        last={Object.fromEntries(
+          Object.entries(await latestOwnedExports(deck.id)).map(([f, r]) => [f, { id: r!.id, status: r!.status, sizeBytes: r!.sizeBytes, error: r!.error }]),
+        )}
+      />
       {deck.sourceDocId && !source && (
         <p className="text-sm text-zinc-500">The source document was deleted, so numbers can&apos;t be checked against it.</p>
       )}

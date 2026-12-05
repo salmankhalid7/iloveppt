@@ -25,6 +25,7 @@ Run `npm run test:visual` too when a change touches anything under `src/slides/`
 - Next 16.5 has **Cache Components** on: anything reading the request (auth, cookies, params, DB) must sit inside `<Suspense>` or the build fails. Keep the page shell static and stream the data part.
 - Clerk `@clerk/nextjs` v7: `clerkMiddleware()` in proxy with **no route matching** (`createRouteMatcher` is deprecated). Protect at the resource: call `requireUserId()` / `getOwnedX()` in every page, route and action. `auth()` is async, `<Show when="signed-in">`, webhooks via `verifyWebhook` from `@clerk/nextjs/webhooks`.
 - Zod v4, Drizzle ORM with `drizzle-orm/neon-http`.
+- Storage: `getStorage()` in `src/lib/storage.ts` (R2 via S3 client; local `.exports/` only outside production). Exported files must be deleted with their deck/account (`src/lib/exportFiles.ts`).
 - Jobs: pg-boss v12 in `src/jobs/`. Needs Neon's direct (non-pooler) URL (`directDatabaseUrl()`). Worker code must not import Clerk (`@/lib/auth`); use session-free helpers like `src/lib/generationStore.ts` that scope by the stored user id.
 - AI: `@anthropic-ai/sdk` v1. All LLM calls go through `generateStructured()` in `src/ai/client.ts` (tiers: strong = `claude-opus-5-5`, cheap = `claude-haiku-5-5`). Don't call the SDK directly elsewhere. It uses `beta.messages.create` + `betaZodOutputFormat` and validates with Zod itself, because `messages.parse` throws on a refinement failure and loses the usage we must log.
 

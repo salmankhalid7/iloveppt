@@ -4,6 +4,7 @@ import { z } from "zod";
 import { getDb } from "@/db";
 import { decks } from "@/db/schema";
 import { deckIdSchema, ensureUserRow, requireUserId } from "@/lib/auth";
+import { deleteStoredFiles, exportKeysFor } from "@/lib/exportFiles";
 import { SAMPLE_DECKS } from "@/slides/samples";
 import { DeckSchema } from "@/slides/schema";
 
@@ -23,15 +24,21 @@ export async function createDeckFromSample(slug: string): Promise<string> {
   return row.id;
 }
 
-/** Delete a deck if the signed-in user owns it. Returns false if there was nothing to delete. */
+/**
+ * Delete a deck if the signed-in user owns it, with its exported files.
+ * Returns false if there was nothing to delete.
+ */
 export async function deleteOwnedDeck(deckId: string): Promise<boolean> {
   const userId = await requireUserId();
   const parsed = deckIdSchema.safeParse(deckId);
   if (!parsed.success) return false;
 
+  // Export rows cascade with the deck; their files must be removed separately.
+  const files = await exportKeysFor(userId, parsed.data);
   const deleted = await getDb()
     .delete(decks)
     .where(and(eq(decks.id, parsed.data), eq(decks.userId, userId)))
     .returning({ id: decks.id });
+  if (deleted.length > 0) await deleteStoredFiles(files);
   return deleted.length > 0;
 }

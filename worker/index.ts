@@ -4,11 +4,13 @@
  *   npm run worker        # local: reads .env.local
  *
  * Needs DATABASE_URL (or DATABASE_URL_UNPOOLED) and ANTHROPIC_API_KEY.
- * Phase 3 adds PPTX/PDF export and render jobs here.
+ * Jobs: generate-deck (AI pipeline), export-deck (PPTX/PDF → storage).
  */
 import { createServer } from "node:http";
 import { config } from "dotenv";
 import { PgBoss } from "pg-boss";
+import { exportJobDeps } from "@/jobs/exportDeps";
+import { runExportJob } from "@/jobs/exportJob";
 import { runGenerateDeckJob } from "@/jobs/generateDeckJob";
 import { directDatabaseUrl, QUEUE_OPTIONS, QUEUES } from "@/jobs/queue";
 import { dbGenerationStore, loadGenerationSource } from "@/lib/generationStore";
@@ -40,6 +42,17 @@ async function main() {
     try {
       await runGenerateDeckJob(job.data, { loadSource: loadGenerationSource, store: dbGenerationStore });
       console.log(`[worker] generate-deck ${job.id} done in ${Math.round((Date.now() - started) / 1000)}s`);
+    } finally {
+      active--;
+    }
+  });
+
+  await boss.work(QUEUES.exportDeck, { localConcurrency: CONCURRENCY }, async ([job]) => {
+    active++;
+    const started = Date.now();
+    try {
+      await runExportJob(job.data, exportJobDeps());
+      console.log(`[worker] export-deck ${job.id} done in ${Date.now() - started}ms`);
     } finally {
       active--;
     }
