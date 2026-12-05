@@ -77,10 +77,12 @@ const base = {
     .array(z.number().int().nonnegative())
     .optional()
     .describe("Ids of source-document sentences this slide's facts and numbers come from"),
+  /** Fields the user locked against AI changes (src/editor/locks.ts): path keys like "points.1.body", or "*" for the whole slide. */
+  locked: z.array(z.string().trim().min(1).max(60)).max(60).optional().describe("Set by the user; never by the AI"),
 };
 
 /** Cover, divider and closing slides carry no cited facts, so they have no source line. */
-const baseNoSource = { id: base.id, notes: base.notes, sourceRefs: base.sourceRefs };
+const baseNoSource = { id: base.id, notes: base.notes, sourceRefs: base.sourceRefs, locked: base.locked };
 
 const actionTitle = words(LIMITS.actionTitleWords, "Action title").describe(
   `A full-sentence point, at most ${LIMITS.actionTitleWords} words`,

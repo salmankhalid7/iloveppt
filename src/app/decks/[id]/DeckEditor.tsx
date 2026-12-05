@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { applyField, getField, limitFor, meter, pathKey, type FieldPath } from "@/editor/fields";
 import { emptyHistory, push, redo as redoStep, undo as undoStep } from "@/editor/history";
+import { isLocked, isSlideLocked, toggleFieldLock, toggleSlideLock } from "@/editor/locks";
 import { deleteSlide, duplicateSlide, moveSlide, selectionAfterDelete } from "@/editor/ops";
 import type { DeckReview, FitNote } from "@/lib/deckReview";
 import type { EditHandle } from "@/slides/editing/types";
@@ -73,6 +74,8 @@ export function DeckEditor({
   const [fallbackIds, setFallbackIds] = useState(() => new Set(fallbacks));
   // The field being typed in, for the live counter.
   const [active, setActive] = useState<{ path: FieldPath; text: string } | null>(null);
+  // The last field clicked on this slide, for its lock toggle.
+  const [lastPath, setLastPath] = useState<FieldPath | null>(null);
   // A field whose text couldn't be saved (over the limit, or emptied when required).
   const [invalid, setInvalid] = useState<{ slideId: string; key: string; message: string } | null>(null);
   // Bumped to throw away unsaved text on the slide (remounts it).
@@ -172,7 +175,10 @@ export function DeckEditor({
 
   const actions = {
     select: (id: string) => {
-      if (id !== selectedId) discardUnsaved();
+      if (id !== selectedId) {
+        discardUnsaved();
+        setLastPath(null);
+      }
       setSelectedId(id);
     },
     move: (from: number, to: number) => apply(moveSlide(slides, from, to), { label: `Slide ${from + 1} moved` }),
@@ -202,7 +208,11 @@ export function DeckEditor({
       ? {
           invalid: invalid?.slideId === selected.id ? invalid.key : undefined,
           label: (path) => limitFor(selected.type, path)?.label ?? "Text",
-          onFocus: (path) => setActive({ path, text: String(getField(selected, path) ?? "") }),
+          isLocked: (path) => isLocked(selected, path),
+          onFocus: (path) => {
+            setLastPath(path);
+            setActive({ path, text: String(getField(selected, path) ?? "") });
+          },
           onInput: (path, text) => setActive({ path, text }),
           onCancel: () => {
             setActive(null);
@@ -224,6 +234,8 @@ export function DeckEditor({
           },
         }
       : undefined;
+
+  const replace = (next: Slide) => slides.map((s) => (s.id === next.id ? next : s));
 
   const live = active && selected ? meter(selected.type, active.path, active.text) : undefined;
   const fit = (selected && review.overflow[selected.id]) || [];
@@ -312,7 +324,30 @@ export function DeckEditor({
                   {!conflict && " · click any text to edit it"}
                 </span>
               )}
-              {flagged.has(selected.id) && <span className="font-medium text-amber-700 dark:text-amber-300">Needs a look</span>}
+              <span className="flex items-center gap-3">
+                {flagged.has(selected.id) && <span className="font-medium text-amber-700 dark:text-amber-300">Needs a look</span>}
+                {lastPath && getField(selected, lastPath) !== undefined && !isSlideLocked(selected) && (
+                  <LockToggle
+                    locked={isLocked(selected, lastPath)}
+                    label={limitFor(selected.type, lastPath)?.label ?? "Text"}
+                    disabled={conflict}
+                    onToggle={() => {
+                      const locked = isLocked(selected, lastPath);
+                      apply(replace(toggleFieldLock(selected, lastPath)), {
+                        label: `${limitFor(selected.type, lastPath)?.label ?? "Text"} ${locked ? "unlocked" : "locked"}`,
+                      });
+                    }}
+                  />
+                )}
+                <LockToggle
+                  locked={isSlideLocked(selected)}
+                  label="Slide"
+                  disabled={conflict}
+                  onToggle={() =>
+                    apply(replace(toggleSlideLock(selected)), { label: `Slide ${index + 1} ${isSlideLocked(selected) ? "unlocked" : "locked"}` })
+                  }
+                />
+              </span>
             </div>
 
             {invalid?.slideId === selected.id && (
@@ -363,5 +398,25 @@ function FitWarning({ slide, notes }: { slide: Slide; notes: FitNote[] }) {
         })}
       </ul>
     </div>
+  );
+}
+
+/** Locks keep text away from AI edits; the user can still edit it by hand. */
+function LockToggle({ locked, label, disabled, onToggle }: { locked: boolean; label: string; disabled: boolean; onToggle(): void }) {
+  return (
+    <button
+      type="button"
+      disabled={disabled}
+      aria-pressed={locked}
+      // Keep focus in the text being edited.
+      onMouseDown={(e) => e.preventDefault()}
+      onClick={onToggle}
+      title={locked ? `${label} is locked: AI edits won't change it` : `Lock ${label.toLowerCase()} so AI edits won't change it`}
+      className={`rounded-full px-2 py-0.5 ring-1 disabled:opacity-40 ${
+        locked ? "bg-amber-100 text-amber-900 ring-amber-300 dark:bg-amber-950 dark:text-amber-200 dark:ring-amber-800" : "ring-zinc-300 hover:bg-zinc-100 dark:ring-zinc-700 dark:hover:bg-zinc-800"
+      }`}
+    >
+      {locked ? `🔒 ${label} locked` : `Lock ${label.toLowerCase()}`}
+    </button>
   );
 }

@@ -1,3 +1,4 @@
+import { carryLocks } from "@/editor/locks";
 import { fittingVariants, resolveVariant } from "@/slides/layoutSelect";
 import { SlideSchema, VARIANTS, type Slide, type SlideType } from "@/slides/schema";
 
@@ -42,7 +43,7 @@ export interface LayoutOption {
 type Loose = Record<string, unknown>;
 
 /** Fields every slide keeps across a type change. */
-const keep = (s: Slide): Loose => ({ id: s.id, notes: s.notes, sourceRefs: s.sourceRefs });
+const keep = (s: Slide): Loose => ({ id: s.id, notes: s.notes, sourceRefs: s.sourceRefs, locked: s.locked });
 
 /** Type conversions that can carry text across. The lossless check below decides if one is offered. */
 const CONVERSIONS: { [T in SlideType]?: Partial<Record<SlideType, (s: Extract<Slide, { type: T }>) => Loose>> } = {
@@ -110,7 +111,7 @@ function convert(slide: Slide, to: SlideType): Slide | null {
   if (!fn) return null;
   const raw = Object.fromEntries(Object.entries(fn(slide)).filter(([, v]) => v !== undefined));
   const parsed = SlideSchema.safeParse(raw);
-  return parsed.success && keepsAllText(slide, parsed.data) ? parsed.data : null;
+  return parsed.success && keepsAllText(slide, parsed.data) ? carryLocks(slide, parsed.data) : null;
 }
 
 const label = (type: SlideType, variant?: string) => (variant ? `${TYPE_LABELS[type]}, ${VARIANT_LABELS[variant]}` : TYPE_LABELS[type]);

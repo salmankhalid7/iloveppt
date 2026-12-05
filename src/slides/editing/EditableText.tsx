@@ -31,7 +31,9 @@ export function EditableText({
     {
       key: version,
       style,
-      className: edit.invalid === key ? "slide-editable slide-editable-invalid" : "slide-editable",
+      className: ["slide-editable", edit.isLocked?.(path) && "slide-editable-locked", edit.invalid === key && "slide-editable-invalid"]
+        .filter(Boolean)
+        .join(" "),
       contentEditable: "plaintext-only",
       suppressContentEditableWarning: true,
       spellCheck: true,

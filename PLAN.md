@@ -387,7 +387,7 @@ Estimates assume one developer at ~20 hours/week. Expect real time to be 1.5–2
 - [x] Click to edit text inline; live limit warnings (word counts) (`src/editor/fields.ts` limits + `src/slides/editing/`; over-limit text is never saved; each save re-runs the fit and number checks)
 - [x] Switch layout for a slide (only compatible layouts shown) (`src/editor/layouts.ts`: variants that fit, plus type changes that keep every word; previewed with the slide's own content)
 - [ ] Scoped AI edit with diff (Accept/Reject)
-- [ ] Lock elements
+- [x] Lock elements (`src/editor/locks.ts`: lock a field or the whole slide against AI changes; stored as `locked` path keys on the slide; locks follow bullets and layout changes)
 - [x] Undo/redo + version history from `deck_versions` (`src/editor/history.ts`, Ctrl+Z / Ctrl+Shift+Z; versions as generated, before AI edits and restores, and a checkpoint every 10 minutes; 50 kept per deck; `src/lib/versionStore.ts`)
 - [ ] Autosave
 - **Done when:** you can finish a client deck from the service track entirely in the editor.

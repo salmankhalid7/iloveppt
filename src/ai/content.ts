@@ -46,10 +46,10 @@ export function writerSchemaFor(plan: OutlineSlide, available: Sentence[]) {
     ? z.array(z.number().int().refine((id) => byId.has(id), "Cite only the sentence ids you were given")).max(12)
     : z.array(z.number().int()).max(0);
 
-  // id/type/title are fixed by the plan; variant is chosen by the layout selector.
+  // id/type/title are fixed by the plan; variant is chosen by the layout selector; locks are the user's.
   const shape = layoutSchema(plan.type);
   return shape
-    .omit({ id: true, type: true, title: true, ...("variant" in shape.shape ? { variant: true } : {}) })
+    .omit({ id: true, type: true, title: true, locked: true, ...("variant" in shape.shape ? { variant: true } : {}) })
     .extend({ sourceRefs: refs.describe("Ids of the sentences this slide's content comes from") })
     .superRefine((value, ctx) => {
       const cited = (value.sourceRefs as number[]).map((id) => byId.get(id)).filter((s): s is Sentence => !!s);

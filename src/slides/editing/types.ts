@@ -12,6 +12,8 @@ export interface EditHandle {
   onCancel(path: TextPath): void;
   /** Accessible name for a field. */
   label(path: TextPath): string;
+  /** Locked against AI edits (shown with a different outline). */
+  isLocked?(path: TextPath): boolean;
   /** Path key ("points.1.body") of a field holding text that wasn't saved. */
   invalid?: string;
 }

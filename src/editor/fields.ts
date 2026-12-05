@@ -1,3 +1,4 @@
+import { carryLocks } from "@/editor/locks";
 import { LIMITS, SlideSchema, countWords, type Slide, type SlideType } from "@/slides/schema";
 
 /**
@@ -176,5 +177,6 @@ export function applyField(slide: Slide, path: FieldPath, raw: string): ApplyRes
 
   const parsed = SlideSchema.safeParse(next);
   if (!parsed.success) return { ok: false, message: parsed.error.issues[0].message };
-  return { ok: true, slide: parsed.data, changed: true };
+  // A removed field or bullet takes its lock with it; later bullets keep theirs.
+  return { ok: true, slide: text === "" ? carryLocks(slide, parsed.data, path) : parsed.data, changed: true };
 }

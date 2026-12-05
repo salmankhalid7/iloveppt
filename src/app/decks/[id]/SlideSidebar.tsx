@@ -94,6 +94,11 @@ export function SlideSidebar({
               <div className="flex gap-2">
                 <span className={`w-5 pt-1 text-right text-xs tabular-nums ${attention.has(slide.id) ? "font-semibold text-amber-600" : "text-zinc-500"}`}>
                   {i + 1}
+                  {slide.locked?.includes("*") && (
+                    <span className="block" title="Slide locked against AI edits" aria-label="locked">
+                      🔒
+                    </span>
+                  )}
                 </span>
                 <button
                   type="button"

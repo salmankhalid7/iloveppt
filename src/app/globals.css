@@ -38,6 +38,12 @@ body {
 .slide-editable:focus {
   outline: 5px solid rgb(37 99 235);
 }
+.slide-editable.slide-editable-locked {
+  outline: 4px dotted rgb(217 119 6 / 0.8);
+}
+.slide-editable.slide-editable-locked:focus {
+  outline: 5px solid rgb(37 99 235);
+}
 .slide-editable.slide-editable-invalid {
   outline: 5px solid rgb(220 38 38);
 }
