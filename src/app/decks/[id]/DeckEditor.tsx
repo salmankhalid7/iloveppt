@@ -9,13 +9,16 @@ import { deleteSlide, duplicateSlide, moveSlide, selectionAfterDelete } from "@/
 import type { DeckReview, FitNote } from "@/lib/deckReview";
 import type { EditHandle } from "@/slides/editing/types";
 import { ScaledSlide } from "@/slides/ScaledSlide";
-import type { Slide, StyleFamily } from "@/slides/schema";
+import { LIMITS, SLIDE_TYPES, type Slide, type StyleFamily } from "@/slides/schema";
 import { SlideView } from "@/slides/SlideView";
+import { additionsFor, canRemoveStep, insertSlide, newSlide, removeStep } from "@/editor/additions";
 import { applyChanges } from "@/editor/aiChanges";
+import { TYPE_LABELS } from "@/editor/layouts";
 import { saveSlides } from "./actions";
 import { AiEditPanel } from "./AiEditPanel";
 import { LayoutPicker } from "./LayoutPicker";
 import { VersionHistory } from "./VersionHistory";
+import { ChartEditor } from "./ChartEditor";
 import { SlideSidebar } from "./SlideSidebar";
 import { SourcesPanel } from "./SourcesPanel";
 
@@ -262,6 +265,26 @@ export function DeckEditor({
           </span>
         )}
         <div className="ml-auto flex items-center gap-1">
+          <select
+            aria-label="Add a slide after this one"
+            value=""
+            disabled={conflict || slides.length >= LIMITS.slidesPerDeck}
+            onChange={(e) => {
+              const type = e.target.value as Slide["type"];
+              if (!type) return;
+              const slide = newSlide(type, slides);
+              discardUnsaved();
+              apply(insertSlide(slides, slide, index), { select: slide.id, label: `${TYPE_LABELS[type]} slide added` });
+            }}
+            className="rounded-md border border-zinc-300 bg-transparent px-2 py-1 text-sm disabled:opacity-40 dark:border-zinc-700"
+          >
+            <option value="">+ Add slide…</option>
+            {SLIDE_TYPES.map((t) => (
+              <option key={t} value={t}>
+                {TYPE_LABELS[t]}
+              </option>
+            ))}
+          </select>
           <button
             type="button"
             className={TOOL}
@@ -373,8 +396,25 @@ export function DeckEditor({
               </p>
             )}
             {check && <SourcesPanel slideNumber={index + 1} verification={check} />}
+            <AddToSlide
+              slide={selected}
+              disabled={conflict}
+              onChange={(next, label, focus) => {
+                discardUnsaved();
+                apply(replace(next), { label });
+                if (focus) setLastPath(focus);
+              }}
+            />
+            {selected.type === "chart_takeaway" && (
+              <ChartEditor
+                key={`chart-${selected.id}`}
+                chart={selected.chart}
+                disabled={conflict}
+                onApply={(chart) => apply(replace({ ...selected, chart }), { label: "Chart data edited" })}
+              />
+            )}
             <AiEditPanel
-              key={selected.id}
+              key={`ai-${selected.id}`}
               deckId={deckId}
               slides={slides}
               slide={selected}
@@ -450,5 +490,37 @@ function LockToggle({ locked, label, disabled, onToggle }: { locked: boolean; la
     >
       {locked ? `🔒 ${label} locked` : `Lock ${label.toLowerCase()}`}
     </button>
+  );
+}
+
+/** Optional text and list items the slide doesn't have yet, and removable timeline steps. */
+function AddToSlide({
+  slide,
+  disabled,
+  onChange,
+}: {
+  slide: Slide;
+  disabled: boolean;
+  onChange(next: Slide, label: string, focus?: FieldPath): void;
+}) {
+  const adds = additionsFor(slide);
+  const steps = slide.type === "timeline" && canRemoveStep(slide) ? slide.steps : [];
+  if (!adds.length && !steps.length) return null;
+  const chip =
+    "rounded-full px-2.5 py-1 text-xs text-zinc-700 ring-1 ring-zinc-300 hover:bg-zinc-50 disabled:opacity-50 dark:text-zinc-200 dark:ring-zinc-700 dark:hover:bg-zinc-900";
+  return (
+    <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Add to this slide">
+      <span className="text-xs text-zinc-500">Add:</span>
+      {adds.map((a) => (
+        <button key={a.key + a.label} type="button" className={chip} disabled={disabled} onClick={() => onChange(a.apply(slide), `${a.label} added`, a.path)}>
+          + {a.label}
+        </button>
+      ))}
+      {steps.map((st, i) => (
+        <button key={`rm${i}`} type="button" className={chip} disabled={disabled} onClick={() => onChange(removeStep(slide, i), `Step ${i + 1} removed`)}>
+          − Step {i + 1} ({st.heading})
+        </button>
+      ))}
+    </div>
   );
 }
