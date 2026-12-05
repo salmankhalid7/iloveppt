@@ -7,12 +7,18 @@ import { exportJobDeps } from "@/jobs/exportDeps";
 import { EXPORT_FORMATS, runExportJob } from "@/jobs/exportJob";
 import { enqueueExport, workerEnabled } from "@/jobs/queue";
 import { deleteOwnedDeck } from "@/lib/decks";
+import { saveOwnedSlides, type SaveResult } from "@/lib/deckEdit";
 import { ExportError, requestExport } from "@/lib/exports";
 
 /** Delete from the deck page itself, then go back to the dashboard. */
 export async function deleteDeckAndLeave(formData: FormData) {
   await deleteOwnedDeck(String(formData.get("id") ?? ""));
   redirect("/dashboard");
+}
+
+/** Save the editor's slides (validated, ownership- and version-checked in saveOwnedSlides). */
+export async function saveSlides(input: { deckId: string; slides: unknown; version: string }): Promise<SaveResult> {
+  return saveOwnedSlides(String(input.deckId), input.slides, String(input.version));
 }
 
 const StartExportSchema = z.object({ deckId: z.uuid(), format: z.enum(EXPORT_FORMATS) });

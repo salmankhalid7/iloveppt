@@ -7,21 +7,19 @@ import { ConfirmDeleteButton } from "@/components/ConfirmDeleteButton";
 import { getOwnedDeck } from "@/lib/auth";
 import { effectiveStatus } from "@/lib/generation";
 import { getOwnedSourceDoc } from "@/lib/sources";
-import { ScaledSlide } from "@/slides/ScaledSlide";
-import { SlideView } from "@/slides/SlideView";
 import { STYLE_FAMILIES } from "@/slides/tokens";
 import { deleteDeckAndLeave } from "./actions";
 import { latestOwnedExports } from "@/lib/exports";
 import { ExportPanel } from "./ExportPanel";
+import { DeckEditor } from "./DeckEditor";
 import { GenerationProgress } from "./GenerationProgress";
-import { SourcesPanel } from "./SourcesPanel";
 
 // PDF export runs after the export action responds when there's no worker (local dev).
 export const maxDuration = 120;
 
 export default function DeckPage({ params }: PageProps<"/decks/[id]">) {
   return (
-    <div className="mx-auto flex w-full max-w-4xl flex-1 flex-col gap-6 px-4 py-8 sm:px-6">
+    <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-6 px-4 py-8 sm:px-6">
       <Link href="/dashboard" className="text-sm text-zinc-500 hover:underline">
         ← All decks
       </Link>
@@ -82,43 +80,38 @@ async function DeckContent({ params }: { params: Promise<{ id: string }> }) {
 
   return (
     <>
-      <header className="flex flex-col gap-1">
-        <h1 className="text-2xl font-semibold tracking-tight">{deck.title}</h1>
-        <p className="text-sm text-zinc-500">
-          {deck.slides.length} slides · {STYLE_FAMILIES[deck.styleFamily].name}
-          {report ? ` · generated in ${report.seconds}s` : ""} · editing arrives in a later release
-        </p>
+      <header className="flex flex-wrap items-end justify-between gap-4">
+        <div className="flex flex-col gap-1">
+          <h1 className="text-2xl font-semibold tracking-tight">{deck.title}</h1>
+          <p className="text-sm text-zinc-500">
+            {STYLE_FAMILIES[deck.styleFamily].name}
+            {report ? ` · generated in ${report.seconds}s` : ""}
+          </p>
+        </div>
       </header>
-      {attention.length > 0 && (
-        <p className="rounded-lg bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:bg-amber-950 dark:text-amber-200">
-          {attention.length === 1 ? "Slide" : "Slides"} {attention.map((i) => i + 1).join(", ")}{" "}
-          {attention.length === 1 ? "needs" : "need"} a look (text that didn&apos;t fit, a slide the AI couldn&apos;t
-          fully write, or a number not found in the source).
-        </p>
-      )}
       <ExportPanel
         deckId={deck.id}
         last={Object.fromEntries(
           Object.entries(await latestOwnedExports(deck.id)).map(([f, r]) => [f, { id: r!.id, status: r!.status, sizeBytes: r!.sizeBytes, error: r!.error }]),
         )}
       />
+      {attention.length > 0 && (
+        <p className="text-sm text-amber-800 dark:text-amber-200">
+          Slides marked in amber need a look: text that didn&apos;t fit, a slide the AI couldn&apos;t fully write, or a number not
+          found in the source.
+        </p>
+      )}
       {deck.sourceDocId && !source && (
         <p className="text-sm text-zinc-500">The source document was deleted, so numbers can&apos;t be checked against it.</p>
       )}
-      <ol className="flex flex-col gap-6">
-        {deck.slides.map((slide, i) => (
-          <li key={slide.id} className="flex flex-col gap-1">
-            <ScaledSlide className="rounded-md shadow-sm ring-1 ring-black/10 dark:ring-white/10">
-              <SlideView slide={slide} family={deck.styleFamily} />
-            </ScaledSlide>
-            <span className={`text-xs ${attention.includes(i) ? "font-medium text-amber-700 dark:text-amber-300" : "text-zinc-500"}`}>
-              {i + 1}
-              {attention.includes(i) ? " · needs a look" : ""}
-            </span>
-            {checks[i] && <SourcesPanel slideNumber={i + 1} verification={checks[i]!} />}
-          </li>
-        ))}
-      </ol>
+      <DeckEditor
+        deckId={deck.id}
+        family={deck.styleFamily}
+        initialSlides={deck.slides}
+        initialVersion={deck.updatedAt.toISOString()}
+        attention={attention.map((i) => deck.slides[i]?.id).filter((id): id is string => Boolean(id))}
+        checks={Object.fromEntries(deck.slides.map((sl, i) => [sl.id, checks[i]]))}
+      />
     </>
   );
 }

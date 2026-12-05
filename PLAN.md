@@ -383,7 +383,7 @@ Estimates assume one developer at ~20 hours/week. Expect real time to be 1.5–2
 - **Done when:** exports open cleanly in PowerPoint and Google Slides (via import), and the fidelity test passes for all sample decks.
 
 ### Phase 4: Editor (weeks 8–10)
-- [ ] Slide sidebar: reorder, duplicate, delete
+- [x] Slide sidebar: reorder, duplicate, delete
 - [ ] Click to edit text inline; live limit warnings (word counts)
 - [ ] Switch layout for a slide (only compatible layouts shown)
 - [ ] Scoped AI edit with diff (Accept/Reject)
