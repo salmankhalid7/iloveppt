@@ -311,8 +311,7 @@ export const SlidesSchema = z
     });
   });
 
-// Phase 1 families; minimal_swiss and bold_startup arrive in Phase 5.
-export const StyleFamilySchema = z.enum(["consulting", "editorial_dark"]);
+export const StyleFamilySchema = z.enum(["consulting", "editorial_dark", "minimal_swiss", "bold_startup"]);
 export type StyleFamily = z.infer<typeof StyleFamilySchema>;
 
 export const DeckSchema = z.object({

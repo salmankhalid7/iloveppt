@@ -174,6 +174,44 @@ export const STYLE_FAMILIES: Record<StyleFamily, StyleTokens> = {
     ruleWidth: 1,
     chart: ["#D4AF63", "#93AE8E", "#7E8796", "#C9846A", "#A99BC4"],
   },
+
+  // Black on white, one Swiss red, heavy rules, no rounding: the grid does the work.
+  minimal_swiss: {
+    name: "Minimal Swiss",
+    dark: false,
+    colors: {
+      background: "#FFFFFF",
+      surface: "#F2F2F2",
+      text: "#000000",
+      muted: "#545454",
+      primary: "#000000",
+      accent: "#D10A11",
+      rule: "#000000",
+    },
+    fonts: { heading: INTER, body: INTER },
+    radius: 0,
+    ruleWidth: 4,
+    chart: ["#000000", "#D10A11", "#6B6B6B", "#858585", "#3A3A3A"],
+  },
+
+  // Saturated violet blocks with a hot orange accent and soft corners.
+  bold_startup: {
+    name: "Bold startup",
+    dark: false,
+    colors: {
+      background: "#FFFFFF",
+      surface: "#EFEAFF",
+      text: "#15103A",
+      muted: "#57517A",
+      primary: "#5426E0",
+      accent: "#B03A0A",
+      rule: "#D9D0FB",
+    },
+    fonts: { heading: INTER, body: INTER },
+    radius: 16,
+    ruleWidth: 2,
+    chart: ["#5426E0", "#B03A0A", "#0F8A63", "#8C7BE0", "#15103A"],
+  },
 };
 
 export function getStyle(family: StyleFamily): StyleTokens {

@@ -395,7 +395,7 @@ Estimates assume one developer at ~20 hours/week. Expect real time to be 1.5–2
 ### Phase 5: Quality and branding (weeks 10–12)
 - [ ] Quality-check loop (code checks + vision check, max 2 fix rounds)
 - [ ] Brand kit: manual colors and fonts, logo upload, "extract colors from website URL"
-- [ ] Style families `minimal_swiss` and `bold_startup`
+- [x] Style families `minimal_swiss` and `bold_startup` (tokens only, WCAG AA checked; sample decks "Board update" and "Launch plan"; 113 visual snapshots, fidelity 107/107)
 - [ ] 5 more layouts (aim for 15+)
 - [ ] AI image generation with a locked style prompt per deck (metered)
 - **Done when:** decks for two different brands don't look alike, and the quality check catches deliberately broken test slides.

@@ -1,5 +1,7 @@
 import type { DeckContent } from "../schema";
+import { boardUpdateDeck } from "./boardUpdate";
 import { consultingReportDeck } from "./consultingReport";
+import { launchPlanDeck } from "./launchPlan";
 import { pitchDeck } from "./pitch";
 import { salesProposalDeck } from "./salesProposal";
 
@@ -18,4 +20,6 @@ export const SAMPLE_DECKS: SampleDeck[] = [
   { slug: "pitch", label: "Startup pitch", deck: pitchDeck },
   { slug: "consulting-report", label: "Consulting report", deck: consultingReportDeck },
   { slug: "sales-proposal", label: "Sales proposal", deck: salesProposalDeck },
+  { slug: "board-update", label: "Board update", deck: boardUpdateDeck },
+  { slug: "launch-plan", label: "Launch plan", deck: launchPlanDeck },
 ];

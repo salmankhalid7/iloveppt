@@ -3,9 +3,9 @@ import { DeckSchema, SLIDE_TYPES, StyleFamilySchema } from "@/slides/schema";
 import { SAMPLE_DECKS } from "@/slides/samples";
 
 describe("sample decks", () => {
-  it("has three decks with unique slugs", () => {
-    expect(SAMPLE_DECKS).toHaveLength(3);
-    expect(new Set(SAMPLE_DECKS.map((d) => d.slug)).size).toBe(3);
+  it("has five decks with unique slugs", () => {
+    expect(SAMPLE_DECKS).toHaveLength(5);
+    expect(new Set(SAMPLE_DECKS.map((d) => d.slug)).size).toBe(5);
   });
 
   it.each(SAMPLE_DECKS.map((d) => [d.slug, d.deck] as const))("%s passes the deck schema", (_slug, deck) => {
@@ -31,7 +31,7 @@ describe("sample decks", () => {
     },
   );
 
-  it("together cover every slide type and both style families", () => {
+  it("together cover every slide type and every style family", () => {
     const types = new Set(SAMPLE_DECKS.flatMap((d) => d.deck.slides.map((s) => s.type)));
     expect([...types].sort()).toEqual([...SLIDE_TYPES].sort());
     expect(new Set(SAMPLE_DECKS.map((d) => d.deck.styleFamily))).toEqual(new Set(StyleFamilySchema.options));
