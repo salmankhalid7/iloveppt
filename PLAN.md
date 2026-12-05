@@ -384,7 +384,7 @@ Estimates assume one developer at ~20 hours/week. Expect real time to be 1.5–2
 
 ### Phase 4: Editor (weeks 8–10)
 - [x] Slide sidebar: reorder, duplicate, delete
-- [ ] Click to edit text inline; live limit warnings (word counts)
+- [x] Click to edit text inline; live limit warnings (word counts) (`src/editor/fields.ts` limits + `src/slides/editing/`; over-limit text is never saved; each save re-runs the fit and number checks)
 - [ ] Switch layout for a slide (only compatible layouts shown)
 - [ ] Scoped AI edit with diff (Accept/Reject)
 - [ ] Lock elements

@@ -4,11 +4,14 @@ import { getDb } from "@/db";
 import { decks } from "@/db/schema";
 import { GenerationStateSchema } from "@/ai/generateDeck";
 import { remapReport } from "@/editor/ops";
+import { splitSentences } from "@/ai/sentences";
 import { getOwnedDeck } from "@/lib/auth";
-import { SlidesSchema } from "@/slides/schema";
+import { reviewSlides, type DeckReview } from "@/lib/deckReview";
+import { getOwnedSourceDoc } from "@/lib/sources";
+import { SlidesSchema, type Slide } from "@/slides/schema";
 
 export type SaveResult =
-  | { ok: true; updatedAt: string }
+  | { ok: true; updatedAt: string; review: DeckReview }
   | { ok: false; reason: "not_found" | "not_ready" | "invalid" | "conflict"; message: string };
 
 /**
@@ -29,15 +32,32 @@ export async function saveOwnedSlides(deckId: string, input: unknown, expectedUp
   const expected = new Date(expectedUpdatedAt);
   if (Number.isNaN(expected.getTime())) return { ok: false, reason: "invalid", message: "Missing version." };
 
-  // Keep the generation report's "needs a look" markers on the same slides.
+  const slides = parsed.data;
+  const source = deck.sourceDocId ? await getOwnedSourceDoc(deck.sourceDocId) : null;
+  const review = reviewSlides(slides, deck.styleFamily, source ? splitSentences(source.text) : null);
+
+  // Keep the generation report's "needs a look" markers on the same slides,
+  // with the fit check redone for the new text, and "couldn't write this
+  // slide" cleared once the user has edited it.
   const gen = GenerationStateSchema.safeParse(deck.generation);
-  const generation =
-    gen.success && gen.data.report ? { ...gen.data, report: remapReport(gen.data.report, deck.slides, parsed.data) } : deck.generation;
+  let generation = deck.generation;
+  if (gen.success && gen.data.report) {
+    const report = remapReport(gen.data.report, deck.slides, slides);
+    const edited = editedSlideIds(deck.slides, slides);
+    generation = {
+      ...gen.data,
+      report: {
+        ...report,
+        fallbacks: report.fallbacks.filter((i) => !edited.has(slides[i].id)),
+        overflowing: slides.flatMap((s, index) => (review.overflow[s.id] ? [{ index, paths: review.overflow[s.id].map((o) => o.path) }] : [])),
+      },
+    };
+  }
 
   const now = new Date();
   const [row] = await getDb()
     .update(decks)
-    .set({ slides: parsed.data, generation, updatedAt: now })
+    .set({ slides, generation, updatedAt: now })
     .where(
       and(
         eq(decks.id, deck.id),
@@ -52,5 +72,11 @@ export async function saveOwnedSlides(deckId: string, input: unknown, expectedUp
   if (!row) {
     return { ok: false, reason: "conflict", message: "This deck was changed somewhere else (another tab?). Reload to get the latest version." };
   }
-  return { ok: true, updatedAt: row.updatedAt.toISOString() };
+  return { ok: true, updatedAt: row.updatedAt.toISOString(), review };
+}
+
+/** Slides (by id) whose content differs from the stored version of the same slide. */
+function editedSlideIds(before: Slide[], after: Slide[]): Set<string> {
+  const old = new Map(before.map((s) => [s.id, JSON.stringify(s)]));
+  return new Set(after.filter((s) => old.has(s.id) && old.get(s.id) !== JSON.stringify(s)).map((s) => s.id));
 }

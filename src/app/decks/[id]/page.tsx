@@ -1,10 +1,10 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { verifySlide, type SlideVerification } from "@/ai/grounding";
 import { splitSentences } from "@/ai/sentences";
 import { ConfirmDeleteButton } from "@/components/ConfirmDeleteButton";
 import { getOwnedDeck } from "@/lib/auth";
+import { reviewSlides } from "@/lib/deckReview";
 import { effectiveStatus } from "@/lib/generation";
 import { getOwnedSourceDoc } from "@/lib/sources";
 import { STYLE_FAMILIES } from "@/slides/tokens";
@@ -70,13 +70,15 @@ async function DeckContent({ params }: { params: Promise<{ id: string }> }) {
   // splitter as generation, so sentence ids line up).
   const source = deck.sourceDocId ? await getOwnedSourceDoc(deck.sourceDocId) : null;
   const sentences = source ? splitSentences(source.text) : null;
-  const checks: (SlideVerification | null)[] = deck.slides.map((s) => (sentences ? verifySlide(s, sentences) : null));
-  const unverified = checks.flatMap((c, i) => (c && c.unverified.length ? [i] : []));
-
+  // Fit and numbers are checked fresh against the current text, not taken
+  // from the generation report (the user may have edited since).
+  const review = reviewSlides(deck.slides, deck.styleFamily, sentences);
   const report = status.generation?.report;
-  const attention = [
-    ...new Set([...(report?.fallbacks ?? []), ...(report?.overflowing.map((o) => o.index) ?? []), ...unverified]),
-  ].sort((a, b) => a - b);
+  const fallbacks = (report?.fallbacks ?? []).map((i) => deck.slides[i]?.id).filter((id): id is string => Boolean(id));
+  const needsLook =
+    fallbacks.length > 0 ||
+    Object.keys(review.overflow).length > 0 ||
+    Object.values(review.checks ?? {}).some((c) => c.unverified.length > 0);
 
   return (
     <>
@@ -95,7 +97,7 @@ async function DeckContent({ params }: { params: Promise<{ id: string }> }) {
           Object.entries(await latestOwnedExports(deck.id)).map(([f, r]) => [f, { id: r!.id, status: r!.status, sizeBytes: r!.sizeBytes, error: r!.error }]),
         )}
       />
-      {attention.length > 0 && (
+      {needsLook && (
         <p className="text-sm text-amber-800 dark:text-amber-200">
           Slides marked in amber need a look: text that didn&apos;t fit, a slide the AI couldn&apos;t fully write, or a number not
           found in the source.
@@ -109,8 +111,8 @@ async function DeckContent({ params }: { params: Promise<{ id: string }> }) {
         family={deck.styleFamily}
         initialSlides={deck.slides}
         initialVersion={deck.updatedAt.toISOString()}
-        attention={attention.map((i) => deck.slides[i]?.id).filter((id): id is string => Boolean(id))}
-        checks={Object.fromEntries(deck.slides.map((sl, i) => [sl.id, checks[i]]))}
+        fallbacks={fallbacks}
+        initialReview={review}
       />
     </>
   );

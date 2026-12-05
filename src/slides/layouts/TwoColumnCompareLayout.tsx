@@ -1,3 +1,4 @@
+import { Text } from "../editing/Text";
 import { colorVar, typeStyle } from "../text";
 import { columns, GRID, space } from "../tokens";
 import { BulletList } from "./BulletList";
@@ -10,17 +11,17 @@ const HALF = columns(1, 6).width;
  * Before/after or us/them. Two 6-column halves; the right side is the one we
  * argue for, so it gets the primary colour and a surface panel.
  */
-export function TwoColumnCompareLayout({ slide }: LayoutProps<"two_column_compare">) {
+export function TwoColumnCompareLayout({ slide, edit }: LayoutProps<"two_column_compare">) {
   const sides = [
-    { col: slide.left, emphasis: false },
-    { col: slide.right, emphasis: true },
+    { col: slide.left, emphasis: false, side: "left" },
+    { col: slide.right, emphasis: true, side: "right" },
   ];
   return (
     <ContentArea>
-      <ActionTitle>{slide.title}</ActionTitle>
+      <ActionTitle edit={edit}>{slide.title}</ActionTitle>
 
       <div style={{ marginBlock: "auto", display: "flex", gap: GRID.gutter, alignItems: "stretch" }}>
-        {sides.map(({ col, emphasis }, i) => (
+        {sides.map(({ col, emphasis, side }, i) => (
           <section
             key={i}
             style={{
@@ -35,13 +36,15 @@ export function TwoColumnCompareLayout({ slide }: LayoutProps<"two_column_compar
               borderTop: `${space(1)}px solid ${colorVar(emphasis ? "primary" : "rule")}`,
             }}
           >
-            <h3 style={typeStyle("heading", emphasis ? "primary" : "muted")}>{col.label}</h3>
-            <BulletList items={col.points} marker={emphasis ? "primary" : "muted"} />
+            <Text as="h3" path={[side, "label"]} edit={edit} style={typeStyle("heading", emphasis ? "primary" : "muted")}>
+              {col.label}
+            </Text>
+            <BulletList items={col.points} marker={emphasis ? "primary" : "muted"} path={[side, "points"]} edit={edit} />
           </section>
         ))}
       </div>
 
-      <SourceLine>{slide.source}</SourceLine>
+      <SourceLine edit={edit}>{slide.source}</SourceLine>
     </ContentArea>
   );
 }

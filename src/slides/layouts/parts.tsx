@@ -1,4 +1,6 @@
 import type { CSSProperties, ReactNode } from "react";
+import { Text } from "../editing/Text";
+import type { EditHandle } from "../editing/types";
 import { colorVar, keepHyphens, typeStyle } from "../text";
 import { columns, CONTENT, space } from "../tokens";
 
@@ -33,20 +35,20 @@ export function AccentBar({ color = "primary" }: { color?: "primary" | "accent" 
 }
 
 /** Action title at the top of a content slide: 10 columns wide, title type role. */
-export function ActionTitle({ children }: { children: ReactNode }) {
+export function ActionTitle({ children, edit }: { children: string; edit?: EditHandle }) {
   return (
-    <h2 style={{ ...typeStyle("title"), width: columns(1, 10).width, flexShrink: 0 }}>
-      {typeof children === "string" ? keepHyphens(children) : children}
-    </h2>
+    <Text as="h2" path={["title"]} edit={edit} style={{ ...typeStyle("title"), width: columns(1, 10).width, flexShrink: 0 }}>
+      {keepHyphens(children)}
+    </Text>
   );
 }
 
 /** Source / footnote line pinned to the bottom of the content area. */
-export function SourceLine({ children }: { children?: ReactNode }) {
+export function SourceLine({ children, edit }: { children?: string; edit?: EditHandle }) {
   if (!children) return null;
   return (
     <p style={{ ...typeStyle("caption", "muted"), marginTop: "auto", paddingTop: space(3) }}>
-      Source: {children}
+      Source: {edit ? <Text as="span" path={["source"]} edit={edit}>{children}</Text> : children}
     </p>
   );
 }

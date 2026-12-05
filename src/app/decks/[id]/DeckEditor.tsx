@@ -1,8 +1,10 @@
 "use client";
 
-import { useCallback, useRef, useState } from "react";
-import type { SlideVerification } from "@/ai/grounding";
+import { useCallback, useMemo, useRef, useState } from "react";
+import { applyField, getField, limitFor, meter, pathKey, type FieldPath } from "@/editor/fields";
 import { deleteSlide, duplicateSlide, moveSlide, selectionAfterDelete } from "@/editor/ops";
+import type { DeckReview, FitNote } from "@/lib/deckReview";
+import type { EditHandle } from "@/slides/editing/types";
 import { ScaledSlide } from "@/slides/ScaledSlide";
 import type { Slide, StyleFamily } from "@/slides/schema";
 import { SlideView } from "@/slides/SlideView";
@@ -19,27 +21,37 @@ const SAVE_LABEL: Record<SaveState, string> = {
   conflict: "Changed elsewhere",
 };
 
+const METER_COLOR = {
+  ok: "text-zinc-500",
+  near: "text-amber-700 dark:text-amber-300",
+  over: "text-red-700 dark:text-red-300",
+  empty: "text-red-700 dark:text-red-300",
+} as const;
+
+const parsePath = (key: string): FieldPath => key.split(".").map((p) => (/^\d+$/.test(p) ? Number(p) : p));
+
 /**
  * The deck editor (PLAN.md Phase 4). Every change is applied locally at once
  * and saved in order; a version conflict stops editing so nothing is
- * silently overwritten.
+ * silently overwritten. Click text on the slide to edit it: a live counter
+ * shows the field's limit, and text over the limit is never saved.
  */
 export function DeckEditor({
   deckId,
   family,
   initialSlides,
   initialVersion,
-  attention,
-  checks,
+  fallbacks,
+  initialReview,
 }: {
   deckId: string;
   family: StyleFamily;
   initialSlides: Slide[];
   initialVersion: string;
-  /** Slide ids the generator flagged (couldn't write or fit) or with unverified numbers. */
-  attention: string[];
-  /** Number verification per slide id (null: no source document to check against). */
-  checks: Record<string, SlideVerification | null>;
+  /** Slide ids the generator couldn't fully write. */
+  fallbacks: string[];
+  /** Fit and number checks per slide id; refreshed by every save. */
+  initialReview: DeckReview;
 }) {
   const [slides, setSlides] = useState(initialSlides);
   const [selectedId, setSelectedId] = useState(initialSlides[0]?.id ?? "");
@@ -48,8 +60,26 @@ export function DeckEditor({
   const version = useRef(initialVersion);
   const queue = useRef(Promise.resolve());
   const blocked = useRef(false);
-  const [checkMap, setCheckMap] = useState(checks);
-  const [flagged, setFlagged] = useState(() => new Set(attention));
+  const [review, setReview] = useState(initialReview);
+  const [fallbackIds, setFallbackIds] = useState(() => new Set(fallbacks));
+  // The field being typed in, for the live counter.
+  const [active, setActive] = useState<{ path: FieldPath; text: string } | null>(null);
+  // A field whose text couldn't be saved (over the limit, or emptied when required).
+  const [invalid, setInvalid] = useState<{ slideId: string; key: string; message: string } | null>(null);
+  // Bumped to throw away unsaved text on the slide (remounts it).
+  const [resetCount, setResetCount] = useState(0);
+
+  const flagged = useMemo(
+    () =>
+      new Set([
+        ...fallbackIds,
+        ...Object.keys(review.overflow),
+        ...Object.entries(review.checks ?? {})
+          .filter(([, c]) => c.unverified.length > 0)
+          .map(([id]) => id),
+      ]),
+    [fallbackIds, review],
+  );
 
   const persist = useCallback(
     (next: Slide[]) => {
@@ -61,6 +91,7 @@ export function DeckEditor({
           const r = await saveSlides({ deckId, slides: next, version: version.current });
           if (r.ok) {
             version.current = r.updatedAt;
+            setReview((old) => ({ overflow: r.review.overflow, checks: r.review.checks ?? old.checks }));
             setSave("saved");
           } else {
             if (r.reason === "conflict") blocked.current = true;
@@ -85,24 +116,72 @@ export function DeckEditor({
   const index = Math.max(0, slides.findIndex((s) => s.id === selectedId));
   const selected = slides[index];
 
+  const discardUnsaved = () => {
+    setActive(null);
+    if (invalid) {
+      setInvalid(null);
+      setResetCount((n) => n + 1);
+    }
+  };
+
   const actions = {
-    select: setSelectedId,
+    select: (id: string) => {
+      if (id !== selectedId) discardUnsaved();
+      setSelectedId(id);
+    },
     move: (from: number, to: number) => apply(moveSlide(slides, from, to)),
     duplicate: (i: number) => {
       const next = duplicateSlide(slides, i);
-      const copy = next[i + 1];
-      // A copy says the same things as its original: same checks, same flags.
-      setCheckMap((m) => ({ ...m, [copy.id]: m[slides[i].id] ?? null }));
-      if (flagged.has(slides[i].id)) setFlagged((f) => new Set(f).add(copy.id));
-      apply(next, { select: copy.id });
+      const copy = next[i + 1].id;
+      const orig = slides[i].id;
+      // A copy has the same text as its original, so the same checks apply until the next save.
+      setReview((r) => ({
+        overflow: r.overflow[orig] ? { ...r.overflow, [copy]: r.overflow[orig] } : r.overflow,
+        checks: r.checks && r.checks[orig] ? { ...r.checks, [copy]: r.checks[orig] } : r.checks,
+      }));
+      discardUnsaved();
+      apply(next, { select: copy });
     },
     remove: (i: number) => {
       const next = deleteSlide(slides, i);
+      discardUnsaved();
       apply(next, { select: next[selectionAfterDelete(slides.length, i)]?.id, undoLabel: `Slide ${i + 1} deleted` });
     },
   };
 
   const conflict = save === "conflict";
+
+  const edit: EditHandle | undefined =
+    selected && !conflict
+      ? {
+          invalid: invalid?.slideId === selected.id ? invalid.key : undefined,
+          label: (path) => limitFor(selected.type, path)?.label ?? "Text",
+          onFocus: (path) => setActive({ path, text: String(getField(selected, path) ?? "") }),
+          onInput: (path, text) => setActive({ path, text }),
+          onCancel: () => {
+            setActive(null);
+            setInvalid(null);
+          },
+          onCommit: (path, text) => {
+            setActive(null);
+            const r = applyField(selected, path, text);
+            if (!r.ok) {
+              setInvalid({ slideId: selected.id, key: pathKey(path), message: r.message });
+              return false;
+            }
+            setInvalid(null);
+            if (r.changed) {
+              if (fallbackIds.has(selected.id)) setFallbackIds((f) => new Set([...f].filter((id) => id !== selected.id)));
+              apply(slides.map((s) => (s.id === selected.id ? r.slide : s)));
+            }
+            return true;
+          },
+        }
+      : undefined;
+
+  const live = active && selected ? meter(selected.type, active.path, active.text) : undefined;
+  const fit = (selected && review.overflow[selected.id]) || [];
+  const check = selected && review.checks?.[selected.id];
 
   return (
     <div className="flex flex-col gap-4">
@@ -143,18 +222,63 @@ export function DeckEditor({
         {selected && (
           <section aria-label={`Slide ${index + 1}`} className="flex min-w-0 flex-col gap-3">
             <ScaledSlide className="rounded-md shadow-sm ring-1 ring-black/10 dark:ring-white/10">
-              <SlideView slide={selected} family={family} />
+              <SlideView key={`${selected.id}:${resetCount}`} slide={selected} family={family} edit={edit} />
             </ScaledSlide>
-            <div className="flex items-center justify-between text-xs text-zinc-500">
-              <span>
-                Slide {index + 1} of {slides.length} · {selected.type.replaceAll("_", " ")}
-              </span>
+
+            <div className="flex min-h-5 flex-wrap items-center justify-between gap-x-4 text-xs text-zinc-500">
+              {live ? (
+                <span aria-live="polite" className={`font-medium tabular-nums ${METER_COLOR[live.state]}`}>
+                  {live.label}: {live.count} of {live.max} {live.unit}
+                  {live.state === "over" && ` · remove ${live.count - live.max} to save`}
+                  {live.state === "empty" && " · can't be empty"}
+                </span>
+              ) : (
+                <span>
+                  Slide {index + 1} of {slides.length} · {selected.type.replaceAll("_", " ")}
+                  {!conflict && " · click any text to edit it"}
+                </span>
+              )}
               {flagged.has(selected.id) && <span className="font-medium text-amber-700 dark:text-amber-300">Needs a look</span>}
             </div>
-            {checkMap[selected.id] && <SourcesPanel slideNumber={index + 1} verification={checkMap[selected.id]!} />}
+
+            {invalid?.slideId === selected.id && (
+              <p role="alert" className="flex flex-wrap items-center gap-3 rounded-md bg-red-50 px-3 py-2 text-sm text-red-900 dark:bg-red-950 dark:text-red-200">
+                Not saved: {invalid.message}
+                <button type="button" onClick={discardUnsaved} className="font-medium underline underline-offset-4">
+                  Put back the saved text
+                </button>
+              </p>
+            )}
+            {fit.length > 0 && <FitWarning slide={selected} notes={fit} />}
+            {fallbackIds.has(selected.id) && (
+              <p className="rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:bg-amber-950 dark:text-amber-200">
+                The AI couldn&apos;t fully write this slide. Check the text and edit what&apos;s off.
+              </p>
+            )}
+            {check && <SourcesPanel slideNumber={index + 1} verification={check} />}
           </section>
         )}
       </div>
+    </div>
+  );
+}
+
+function FitWarning({ slide, notes }: { slide: Slide; notes: FitNote[] }) {
+  return (
+    <div role="alert" className="rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:bg-amber-950 dark:text-amber-200">
+      <strong>Text doesn&apos;t fit:</strong>
+      <ul className="mt-1 list-disc pl-5">
+        {notes.map((n) => {
+          const label = limitFor(slide.type, parsePath(n.path))?.label ?? "Text";
+          return (
+            <li key={n.path}>
+              {n.wordTooWide
+                ? `${label} has a word too long for its box.`
+                : `${label} needs ${n.lines} lines; there's room for ${n.maxLines}. Shorten it.`}
+            </li>
+          );
+        })}
+      </ul>
     </div>
   );
 }

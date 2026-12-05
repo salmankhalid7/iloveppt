@@ -1,3 +1,4 @@
+import { Text } from "../editing/Text";
 import { colorVar, typeStyle } from "../text";
 import { GRID, space } from "../tokens";
 import { ActionTitle, ContentArea, SourceLine } from "./parts";
@@ -9,11 +10,11 @@ const DOT = space(3); // 24px
  * 3–5 steps along a horizontal line. Steps share the width equally; the last
  * step (the destination) is marked in the accent colour.
  */
-export function TimelineLayout({ slide }: LayoutProps<"timeline">) {
+export function TimelineLayout({ slide, edit }: LayoutProps<"timeline">) {
   const last = slide.steps.length - 1;
   return (
     <ContentArea>
-      <ActionTitle>{slide.title}</ActionTitle>
+      <ActionTitle edit={edit}>{slide.title}</ActionTitle>
 
       <ol
         style={{
@@ -53,14 +54,22 @@ export function TimelineLayout({ slide }: LayoutProps<"timeline">) {
                 marginBottom: space(2),
               }}
             />
-            <p style={typeStyle("label", i === last ? "accent" : "primary")}>{step.label}</p>
-            <h3 style={typeStyle("heading")}>{step.heading}</h3>
-            {step.body && <p style={typeStyle("body", "muted")}>{step.body}</p>}
+            <Text path={["steps", i, "label"]} edit={edit} style={typeStyle("label", i === last ? "accent" : "primary")}>
+              {step.label}
+            </Text>
+            <Text as="h3" path={["steps", i, "heading"]} edit={edit} style={typeStyle("heading")}>
+              {step.heading}
+            </Text>
+            {step.body && (
+              <Text path={["steps", i, "body"]} edit={edit} style={typeStyle("body", "muted")}>
+                {step.body}
+              </Text>
+            )}
           </li>
         ))}
       </ol>
 
-      <SourceLine>{slide.source}</SourceLine>
+      <SourceLine edit={edit}>{slide.source}</SourceLine>
     </ContentArea>
   );
 }

@@ -1,3 +1,4 @@
+import { Text } from "../editing/Text";
 import { variantOf } from "../layoutSelect";
 import { colorVar, typeStyle } from "../text";
 import { columns, GRID, space } from "../tokens";
@@ -9,7 +10,7 @@ import type { LayoutProps } from "./types";
  * points on the right; long values (e.g. "$12.5M/y") take the full width and
  * push the points below so 240px type never collides with them.
  */
-export function BigStatLayout({ slide }: LayoutProps<"big_stat">) {
+export function BigStatLayout({ slide, edit }: LayoutProps<"big_stat">) {
   const points = slide.points ?? [];
   // "side" only when the value is short and there are points (see layoutSelect).
   const sideBySide = variantOf(slide) === "side";
@@ -18,7 +19,7 @@ export function BigStatLayout({ slide }: LayoutProps<"big_stat">) {
 
   return (
     <ContentArea>
-      <ActionTitle>{slide.title}</ActionTitle>
+      <ActionTitle edit={edit}>{slide.title}</ActionTitle>
 
       <div
         style={{
@@ -30,8 +31,12 @@ export function BigStatLayout({ slide }: LayoutProps<"big_stat">) {
         }}
       >
         <div style={{ width: statCols.width, display: "flex", flexDirection: "column", gap: space(3) }}>
-          <p style={{ ...typeStyle("stat", "primary"), whiteSpace: "nowrap" }}>{slide.stat.value}</p>
-          <p style={typeStyle("heading", "muted")}>{slide.stat.label}</p>
+          <Text path={["stat", "value"]} edit={edit} style={{ ...typeStyle("stat", "primary"), whiteSpace: "nowrap" }}>
+            {slide.stat.value}
+          </Text>
+          <Text path={["stat", "label"]} edit={edit} style={typeStyle("heading", "muted")}>
+            {slide.stat.label}
+          </Text>
         </div>
 
         {points.length > 0 && (
@@ -52,14 +57,16 @@ export function BigStatLayout({ slide }: LayoutProps<"big_stat">) {
                 style={{ flex: sideBySide ? undefined : 1, display: "flex", flexDirection: "column", gap: space(3) }}
               >
                 <Rule style={{ background: colorVar(i === 0 ? "accent" : "rule") }} />
-                <p style={typeStyle("body")}>{point}</p>
+                <Text path={["points", i]} edit={edit} style={typeStyle("body")}>
+                  {point}
+                </Text>
               </li>
             ))}
           </ul>
         )}
       </div>
 
-      <SourceLine>{slide.source}</SourceLine>
+      <SourceLine edit={edit}>{slide.source}</SourceLine>
     </ContentArea>
   );
 }

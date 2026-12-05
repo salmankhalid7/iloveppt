@@ -1,3 +1,4 @@
+import { Text } from "../editing/Text";
 import { colorVar, keepHyphens, typeStyle } from "../text";
 import { CANVAS, columns, space } from "../tokens";
 import { AccentBar, ContentArea } from "./parts";
@@ -8,7 +9,7 @@ import type { LayoutProps } from "./types";
  * Breaks the deck's rhythm on purpose. Contrast of background-on-primary is
  * enforced by the token tests.
  */
-export function SectionDividerLayout({ slide }: LayoutProps<"section_divider">) {
+export function SectionDividerLayout({ slide, edit }: LayoutProps<"section_divider">) {
   return (
     <>
       <div
@@ -23,9 +24,15 @@ export function SectionDividerLayout({ slide }: LayoutProps<"section_divider">) 
       />
       <ContentArea style={{ justifyContent: "center" }}>
         <div style={{ display: "flex", flexDirection: "column", gap: space(4), width: columns(1, 9).width }}>
-          {slide.kicker && <p style={typeStyle("label", "background")}>{slide.kicker}</p>}
+          {slide.kicker && (
+            <Text path={["kicker"]} edit={edit} style={typeStyle("label", "background")}>
+              {slide.kicker}
+            </Text>
+          )}
           <AccentBar color="background" />
-          <h2 style={typeStyle("display", "background")}>{keepHyphens(slide.title)}</h2>
+          <Text as="h2" path={["title"]} edit={edit} style={typeStyle("display", "background")}>
+            {keepHyphens(slide.title)}
+          </Text>
         </div>
       </ContentArea>
     </>
