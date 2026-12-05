@@ -11,7 +11,7 @@ The full plan, phases and checklist are in `PLAN.md`. Read it at the start of ev
 - `npm test` — Vitest unit tests
 - `npm run lint`
 - `npm run db:push` / `db:generate` / `db:studio` — drizzle-kit (needs `DATABASE_URL`)
-- `npm run test:visual` — Playwright screenshots of every slide vs `tests/visual/__snapshots__` (builds and serves on :3100)
+- `npm run test:visual` — Playwright screenshots of every slide vs `tests/visual/__snapshots__`, plus PDF export checks (builds and serves on :3100)
 - `npm run test:visual:update` — approve new snapshots, only after an intended visual change (look at them first)
 - `npm run export:samples` — sample decks → `previews/pptx/*.pptx`
 - `npm run worker` — background worker (pg-boss jobs) against `.env.local`; health on :8080

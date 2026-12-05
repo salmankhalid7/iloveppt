@@ -1,7 +1,9 @@
 # Background worker for iloveppt (pg-boss jobs: deck generation; later PPTX/PDF export).
 # Railway: set the service's Dockerfile path to Dockerfile.worker.
 # Fly:     fly launch --dockerfile Dockerfile.worker
-FROM node:24-slim
+# Playwright's image ships Chromium and its system libraries (PDF export);
+# keep the tag in step with the "playwright" version in package.json.
+FROM mcr.microsoft.com/playwright:v1.65.2-noble
 
 WORKDIR /app
 ENV NODE_ENV=production
@@ -19,5 +21,6 @@ COPY worker ./worker
 ENV PORT=8080
 EXPOSE 8080
 
-# Required at runtime: DATABASE_URL (or DATABASE_URL_UNPOOLED), ANTHROPIC_API_KEY.
+# Required at runtime: DATABASE_URL (or DATABASE_URL_UNPOOLED), ANTHROPIC_API_KEY,
+# RENDER_SECRET and RENDER_BASE_URL (PDF export prints the web app's /print pages).
 CMD ["npx", "tsx", "--conditions=react-server", "worker/index.ts"]

@@ -375,7 +375,7 @@ Estimates assume one developer at ~20 hours/week. Expect real time to be 1.5–2
 - [ ] Deploy the worker to Railway or Fly (needs your account; set DATABASE_URL, ANTHROPIC_API_KEY; then WORKER_ENABLED=1 on Vercel)
 - [x] PPTX exporter for every layout (shared tokens) (`src/export/pptx/`: scene per layout → PptxGenJS; native text boxes, bulleted paragraphs, native editable charts; baselines corrected to within ~3px of the editor in LibreOffice)
   - Known gap: Playfair's lining numerals can't be switched on in a .pptx, so editorial-dark numbers show old-style figures in PowerPoint
-- [ ] PDF export
+- [x] PDF export (`src/export/pdf.ts`: Chromium prints `/print/[deckId]` via a signed 10-minute link, vector text + embedded fonts, lining numerals kept; `/print/sample/[slug]` for tests)
 - [ ] Upload to R2 + download links; `exports` table
 - [ ] Fidelity test with LibreOffice in CI
 - **Done when:** exports open cleanly in PowerPoint and Google Slides (via import), and the fidelity test passes for all sample decks.
