@@ -9,6 +9,7 @@ import { ScaledSlide } from "@/slides/ScaledSlide";
 import type { Slide, StyleFamily } from "@/slides/schema";
 import { SlideView } from "@/slides/SlideView";
 import { saveSlides } from "./actions";
+import { LayoutPicker } from "./LayoutPicker";
 import { SlideSidebar } from "./SlideSidebar";
 import { SourcesPanel } from "./SourcesPanel";
 
@@ -256,6 +257,15 @@ export function DeckEditor({
               </p>
             )}
             {check && <SourcesPanel slideNumber={index + 1} verification={check} />}
+            <LayoutPicker
+              slide={selected}
+              family={family}
+              disabled={conflict}
+              onPick={(next) => {
+                discardUnsaved();
+                apply(slides.map((s) => (s.id === selected.id ? next : s)));
+              }}
+            />
           </section>
         )}
       </div>
