@@ -1,6 +1,11 @@
 import { resolveVariant } from "./layoutSelect";
 import { averageCharWidth, styleFor, wrap, type TextStyle } from "./measure";
 import type { Slide, StyleFamily } from "./schema";
+import { AGENDA_COLS } from "./layouts/AgendaLayout";
+import { MARKET_TEXT } from "./layouts/MarketSizeLayout";
+import { PLAN_PAD, planWidth } from "./layouts/PricingTiersLayout";
+import { PROBLEM_SOLUTION_WIDTH } from "./layouts/ProblemSolutionLayout";
+import { STEP_PAD, stepWidth } from "./layouts/ProcessStepsLayout";
 import { keepHyphens } from "./text";
 import { columns, CONTENT, GRID, space, TYPE, type TypeRole } from "./tokens";
 
@@ -123,6 +128,53 @@ export function fieldsFor(slide: Slide, family: StyleFamily): FieldSpec[] {
       add(["quote"], keepHyphens(slide.quote), large ? "display" : "title", C(1, 10), large ? 4 : 6, TYPE.heading.weight);
       add(["attribution", "name"], slide.attribution.name, "heading", C(1, 10) - space(5), 1);
       add(["attribution", "role"], slide.attribution.role, "body", C(1, 10) - space(5), 1);
+      source();
+      break;
+    }
+    case "agenda":
+      add(["title"], keepHyphens(slide.title), "title", C(1, 10), 2);
+      slide.items.forEach((it, i) => {
+        add(["items", i, "heading"], it.heading, "heading", AGENDA_COLS.heading.width, 1);
+        add(["items", i, "detail"], it.detail, "body", AGENDA_COLS.detail.width, 2);
+      });
+      break;
+    case "problem_solution":
+      actionTitle();
+      (["problem", "solution"] as const).forEach((k) => {
+        add([k, "label"], slide[k].label, "label", PROBLEM_SOLUTION_WIDTH, 1);
+        add([k, "text"], slide[k].text, k === "problem" ? "heading" : "title", PROBLEM_SOLUTION_WIDTH, 3);
+      });
+      source();
+      break;
+    case "process_steps": {
+      actionTitle();
+      const inner = stepWidth(slide.steps.length) - 2 * STEP_PAD;
+      slide.steps.forEach((st, i) => {
+        add(["steps", i, "heading"], st.heading, "heading", inner, 2);
+        add(["steps", i, "body"], st.body, "body", inner, 4);
+      });
+      source();
+      break;
+    }
+    case "market_size":
+      actionTitle();
+      slide.tiers.forEach((t, i) => {
+        add(["tiers", i, "value"], t.value, "title", MARKET_TEXT.width, 1);
+        add(["tiers", i, "label"], t.label, "heading", MARKET_TEXT.width, 1);
+        add(["tiers", i, "detail"], t.detail, "body", MARKET_TEXT.width, 2);
+      });
+      source();
+      break;
+    case "pricing_tiers": {
+      actionTitle();
+      const inner = planWidth(slide.tiers.length) - 2 * PLAN_PAD;
+      const bullet = inner - space(1) - space(3); // marker + gap
+      slide.tiers.forEach((t, i) => {
+        add(["tiers", i, "name"], t.name, "label", inner, 1);
+        add(["tiers", i, "price"], t.price, "title", inner, 1);
+        add(["tiers", i, "period"], t.period, "caption", inner, 1);
+        t.features.forEach((ft, j) => add(["tiers", i, "features", j], ft, "body", bullet, 2));
+      });
       source();
       break;
     }

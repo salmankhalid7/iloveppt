@@ -41,6 +41,39 @@ const TEMPLATES: { [T in SlideType]: Record<string, unknown> } = {
   },
   quote: { quote: "What a customer said, in their own words", attribution: { name: "Name" } },
   closing_ask: { title: "What we ask you to do next" },
+  agenda: {
+    title: "What we'll cover",
+    items: [{ heading: "Where we are" }, { heading: "What we found" }, { heading: "What we propose" }],
+  },
+  problem_solution: {
+    title: "We solve the problem that slows teams down",
+    problem: { label: "The problem", text: "What hurts today, said plainly" },
+    solution: { label: "Our answer", text: "How we fix it, in one sentence" },
+  },
+  process_steps: {
+    title: "How it works",
+    steps: [
+      { heading: "First", body: "What happens in this step" },
+      { heading: "Then", body: "What happens in this step" },
+      { heading: "Finally", body: "What happens in this step" },
+    ],
+  },
+  market_size: {
+    title: "The market is large and we can reach a real share of it",
+    tiers: [
+      { value: "?", label: "Total market" },
+      { value: "?", label: "Serviceable market" },
+      { value: "?", label: "Obtainable market" },
+    ],
+  },
+  pricing_tiers: {
+    title: "Simple pricing that grows with the team",
+    tiers: [
+      { name: "Starter", price: "?", period: "per month", features: ["What's included"] },
+      { name: "Pro", price: "?", period: "per month", features: ["Everything in Starter"] },
+    ],
+    highlight: 1,
+  },
 };
 
 /** A new slide of `type` with placeholder content, and an id not used in the deck. */
@@ -115,35 +148,75 @@ const ADDITIONS: { [T in SlideType]: ((s: Slide) => Addition | null)[] } = {
   chart_takeaway: [SOURCE],
   quote: [fieldAdd(["title"], "Action title", "What this quote proves"), fieldAdd(["attribution", "role"], "Role", "Their role"), SOURCE],
   closing_ask: [listAdd(["points"], "Point", LIMITS.bullets, "What happens next", (n) => ["points", n]), fieldAdd(["contact"], "Contact", "you@company.com")],
+  agenda: [listAdd(["items"], "Agenda item", LIMITS.agendaMaxItems, { heading: "Next topic" }, (n) => ["items", n, "heading"])],
+  problem_solution: [SOURCE],
+  process_steps: [listAdd(["steps"], "Step", 4, { heading: "Next", body: "What happens in this step" }, (n) => ["steps", n, "heading"]), SOURCE],
+  market_size: [SOURCE],
+  pricing_tiers: [
+    listAdd(["tiers"], "Plan", 3, { name: "Business", price: "?", period: "per month", features: ["Everything in Pro"] }, (n) => ["tiers", n, "name"]),
+    SOURCE,
+  ],
 };
 
 /** What can be added to this slide right now. */
 export function additionsFor(slide: Slide): Addition[] {
   const out: Addition[] = ADDITIONS[slide.type].map((f) => f(slide)).filter((a): a is Addition => a !== null);
-  // Timeline steps' optional text.
+  // Optional parts of list items.
+  const push = (a: Addition | null) => a && out.push(a);
   if (slide.type === "timeline") {
-    slide.steps.forEach((step, i) => {
-      const a = fieldAdd(["steps", i, "body"], `Text for step ${i + 1}`, "One line about this step")(slide);
-      if (a && !step.body) out.push(a);
+    slide.steps.forEach((_, i) => push(fieldAdd(["steps", i, "body"], `Text for step ${i + 1}`, "One line about this step")(slide)));
+  } else if (slide.type === "agenda") {
+    slide.items.forEach((_, i) => push(fieldAdd(["items", i, "detail"], `Detail for item ${i + 1}`, "One line about this topic")(slide)));
+  } else if (slide.type === "market_size") {
+    slide.tiers.forEach((t, i) => push(fieldAdd(["tiers", i, "detail"], `Detail for ${t.label}`, "How this figure is worked out")(slide)));
+  } else if (slide.type === "pricing_tiers") {
+    slide.tiers.forEach((t, i) => {
+      push(fieldAdd(["tiers", i, "period"], `Period for ${t.name}`, "per month")(slide));
+      push(listAdd(["tiers", i, "features"], `Feature (${t.name})`, 4, "Another feature", (n) => ["tiers", i, "features", n])(slide));
     });
   }
   return out;
 }
 
-/** Timeline steps can be removed down to the minimum (bullets go by emptying them). */
-export function canRemoveStep(slide: Slide): boolean {
-  return slide.type === "timeline" && slide.steps.length > LIMITS.timelineMinSteps;
+/** Lists of whole items (not bullets) that can shrink, with their minimum size. */
+const REMOVABLE: Partial<Record<Slide["type"], { list: string; min: number; noun: string }>> = {
+  timeline: { list: "steps", min: LIMITS.timelineMinSteps, noun: "Step" },
+  agenda: { list: "items", min: 3, noun: "Item" },
+  process_steps: { list: "steps", min: 3, noun: "Step" },
+  pricing_tiers: { list: "tiers", min: 2, noun: "Plan" },
+};
+
+export interface Removal {
+  index: number;
+  label: string;
 }
 
-export function removeStep(slide: Slide, index: number): Slide {
-  if (slide.type !== "timeline" || !canRemoveStep(slide)) return slide;
-  const next = { ...slide, steps: slide.steps.filter((_, i) => i !== index) };
-  // Locks on later steps shift up; the removed step's locks go.
+/** Items that can be removed from this slide (bullets go by emptying them instead). */
+export function removalsFor(slide: Slide): Removal[] {
+  const spec = REMOVABLE[slide.type];
+  if (!spec) return [];
+  const items = (slide as unknown as Record<string, { heading?: string; name?: string }[]>)[spec.list];
+  if (items.length <= spec.min) return [];
+  return items.map((it, i) => ({ index: i, label: `${spec.noun} ${i + 1}${it.heading || it.name ? ` (${it.heading ?? it.name})` : ""}` }));
+}
+
+/** Remove one item; locks on later items shift up, a pricing highlight follows its plan. */
+export function removeItem(slide: Slide, index: number): Slide {
+  const spec = REMOVABLE[slide.type];
+  if (!spec || !removalsFor(slide).length) return slide;
+  const copy = structuredClone(slide) as unknown as Record<string, unknown>;
+  const list = copy[spec.list] as unknown[];
+  list.splice(index, 1);
+  const re = new RegExp(`^${spec.list}\\.(\\d+)(.*)$`);
   const locked = (slide.locked ?? []).flatMap((l) => {
-    const m = /^steps\.(\d+)(.*)$/.exec(l);
+    const m = re.exec(l);
     if (!m) return [l];
     const i = Number(m[1]);
-    return i === index ? [] : [i > index ? `steps.${i - 1}${m[2]}` : l];
+    return i === index ? [] : [i > index ? `${spec.list}.${i - 1}${m[2]}` : l];
   });
-  return SlideSchema.parse({ ...next, locked: locked.length ? locked : undefined });
+  copy.locked = locked.length ? locked : undefined;
+  if (slide.type === "pricing_tiers" && slide.highlight !== undefined) {
+    copy.highlight = slide.highlight === index ? undefined : slide.highlight > index ? slide.highlight - 1 : slide.highlight;
+  }
+  return SlideSchema.parse(copy);
 }

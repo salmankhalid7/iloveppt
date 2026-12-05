@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { applyField, editablePaths, getField, limitFor, meter, normalizeText } from "@/editor/fields";
 import { SAMPLE_SLIDES } from "@/slides/fixtures";
 import { SAMPLE_DECKS } from "@/slides/samples";
-import { SlideSchema, type Slide } from "@/slides/schema";
+import { SLIDE_TYPES, SlideSchema, type Slide } from "@/slides/schema";
 
 const allSlides: Slide[] = [...SAMPLE_SLIDES, ...SAMPLE_DECKS.flatMap((d) => d.deck.slides)];
 const of = <T extends Slide["type"]>(type: T) => allSlides.find((s) => s.type === type) as Extract<Slide, { type: T }>;
@@ -11,7 +11,7 @@ const wordsOf = (n: number) => Array.from({ length: n }, (_, i) => `w${i}`).join
 describe("field limits match the schema", () => {
   it("covers every slide type", () => {
     const types = new Set(allSlides.map((s) => s.type));
-    expect(types.size).toBe(10);
+    expect(types.size).toBe(SLIDE_TYPES.length);
   });
 
   it("accepts text at the limit and refuses one over, for every field on every sample slide", () => {

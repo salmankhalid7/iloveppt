@@ -11,7 +11,7 @@ import type { EditHandle } from "@/slides/editing/types";
 import { ScaledSlide } from "@/slides/ScaledSlide";
 import { LIMITS, SLIDE_TYPES, type Slide, type StyleFamily } from "@/slides/schema";
 import { SlideView } from "@/slides/SlideView";
-import { additionsFor, canRemoveStep, insertSlide, newSlide, removeStep } from "@/editor/additions";
+import { additionsFor, insertSlide, newSlide, removalsFor, removeItem } from "@/editor/additions";
 import { applyChanges } from "@/editor/aiChanges";
 import { TYPE_LABELS } from "@/editor/layouts";
 import { saveSlides } from "./actions";
@@ -493,7 +493,7 @@ function LockToggle({ locked, label, disabled, onToggle }: { locked: boolean; la
   );
 }
 
-/** Optional text and list items the slide doesn't have yet, and removable timeline steps. */
+/** Optional text and list items the slide doesn't have yet, and items that can be removed. */
 function AddToSlide({
   slide,
   disabled,
@@ -504,8 +504,8 @@ function AddToSlide({
   onChange(next: Slide, label: string, focus?: FieldPath): void;
 }) {
   const adds = additionsFor(slide);
-  const steps = slide.type === "timeline" && canRemoveStep(slide) ? slide.steps : [];
-  if (!adds.length && !steps.length) return null;
+  const removals = removalsFor(slide);
+  if (!adds.length && !removals.length) return null;
   const chip =
     "rounded-full px-2.5 py-1 text-xs text-zinc-700 ring-1 ring-zinc-300 hover:bg-zinc-50 disabled:opacity-50 dark:text-zinc-200 dark:ring-zinc-700 dark:hover:bg-zinc-900";
   return (
@@ -516,9 +516,9 @@ function AddToSlide({
           + {a.label}
         </button>
       ))}
-      {steps.map((st, i) => (
-        <button key={`rm${i}`} type="button" className={chip} disabled={disabled} onClick={() => onChange(removeStep(slide, i), `Step ${i + 1} removed`)}>
-          − Step {i + 1} ({st.heading})
+      {removals.map((r) => (
+        <button key={`rm${r.index}`} type="button" className={chip} disabled={disabled} onClick={() => onChange(removeItem(slide, r.index), `${r.label} removed`)}>
+          − {r.label}
         </button>
       ))}
     </div>

@@ -14,6 +14,17 @@ export const boardUpdateDeck: DeckContent = {
       date: "Oct 2026",
     },
     {
+      id: "h10",
+      type: "agenda",
+      title: "What we'll cover",
+      items: [
+        { heading: "Growth", detail: "Revenue, retention and the quarter's biggest wins" },
+        { heading: "Where we fell short", detail: "Enterprise deals and why they slipped" },
+        { heading: "The plan", detail: "What changes before year end" },
+        { heading: "Our ask", detail: "Two hires for the board to approve" },
+      ],
+    },
+    {
       id: "h2",
       type: "big_stat",
       title: "Net revenue retention reached a new high this quarter",
@@ -74,6 +85,17 @@ export const boardUpdateDeck: DeckContent = {
       type: "statement",
       title: "We expect Q4 to be the first quarter above $13M ARR",
       support: "Assuming four enterprise deals close and retention holds at current levels.",
+    },
+    {
+      id: "h11",
+      type: "process_steps",
+      title: "New enterprise deals will follow a four-step path",
+      steps: [
+        { heading: "Discovery call", body: "Solutions engineer joins from the first meeting" },
+        { heading: "Security pack", body: "Sent before the customer asks for it" },
+        { heading: "Fixed-price pilot", body: "Six weeks with clear success measures" },
+        { heading: "Annual plan", body: "Pilot price credited against the first year" },
+      ],
     },
     {
       id: "h9",

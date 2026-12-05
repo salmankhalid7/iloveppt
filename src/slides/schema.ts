@@ -34,6 +34,7 @@ export const LIMITS = {
   pieMaxSlices: 5,
   notesWords: 300,
   slidesPerDeck: 60,
+  agendaMaxItems: 5,
 } as const;
 
 export function countWords(text: string): number {
@@ -275,6 +276,98 @@ export const ClosingAskSlide = z.object({
   contact: z.string().trim().min(1).max(80).optional().describe("Email, URL or phone"),
 });
 
+// ---------------------------------------------------------------------------
+// Phase 5 layouts
+// ---------------------------------------------------------------------------
+
+export const AgendaSlide = z.object({
+  ...baseNoSource,
+  type: z.literal("agenda"),
+  title: words(LIMITS.sectionTitleWords, "Agenda title").describe("e.g. 'What we'll cover'"),
+  items: z
+    .array(
+      z.object({
+        heading: words(LIMITS.headingWords, "Agenda item"),
+        detail: words(12, "Agenda detail").optional(),
+      }),
+    )
+    .min(3, "Needs at least 3 agenda items")
+    .max(LIMITS.agendaMaxItems, `At most ${LIMITS.agendaMaxItems} agenda items`),
+});
+
+const problemSolutionPart = (what: string) =>
+  z.object({
+    label: words(4, `${what} label`).describe("e.g. 'The problem' or 'Our answer'"),
+    text: words(LIMITS.subtitleWords, `${what} text`),
+  });
+
+export const ProblemSolutionSlide = z.object({
+  ...base,
+  type: z.literal("problem_solution"),
+  title: actionTitle,
+  problem: problemSolutionPart("Problem"),
+  solution: problemSolutionPart("Solution"),
+});
+
+export const ProcessStepsSlide = z.object({
+  ...base,
+  type: z.literal("process_steps"),
+  title: actionTitle,
+  steps: z
+    .array(
+      z.object({
+        heading: words(LIMITS.headingWords, "Step heading"),
+        body: words(12, "Step text"),
+      }),
+    )
+    .min(3, "Needs at least 3 steps")
+    .max(4, "At most 4 steps"),
+});
+
+const tierValue = z
+  .string()
+  .trim()
+  .min(1)
+  .max(LIMITS.statChars, `Market value is longer than ${LIMITS.statChars} characters`)
+  .describe(`e.g. '$4.2B', at most ${LIMITS.statChars} characters`);
+
+export const MarketSizeSlide = z.object({
+  ...base,
+  type: z.literal("market_size"),
+  title: actionTitle,
+  tiers: z
+    .array(
+      z.object({
+        value: tierValue,
+        label: words(4, "Market label").describe("e.g. 'Total market (TAM)'"),
+        detail: words(12, "Market detail").optional(),
+      }),
+    )
+    .length(3, "Needs exactly 3 tiers: total, serviceable and obtainable market")
+    .describe("Largest first: TAM, SAM, SOM"),
+});
+
+export const PricingTiersSlide = z.object({
+  ...base,
+  type: z.literal("pricing_tiers"),
+  title: actionTitle,
+  tiers: z
+    .array(
+      z.object({
+        name: words(3, "Plan name"),
+        price: z.string().trim().min(1).max(10, "Price is longer than 10 characters").describe("e.g. '$19' or 'Custom'"),
+        period: words(3, "Price period").optional().describe("e.g. 'per month'"),
+        features: z
+          .array(words(LIMITS.labelWords, "Plan feature"))
+          .min(1, "Needs at least 1 feature")
+          .max(4, "At most 4 features"),
+      }),
+    )
+    .min(2, "Needs at least 2 plans")
+    .max(3, "At most 3 plans"),
+  highlight: z.number().int().nonnegative().optional().describe("Index of the recommended plan"),
+});
+
 export const SlideSchema = z.discriminatedUnion("type", [
   TitleSlide,
   SectionDividerSlide,
@@ -286,7 +379,16 @@ export const SlideSchema = z.discriminatedUnion("type", [
   ChartTakeawaySlide,
   QuoteSlide,
   ClosingAskSlide,
-]);
+  AgendaSlide,
+  ProblemSolutionSlide,
+  ProcessStepsSlide,
+  MarketSizeSlide,
+  PricingTiersSlide,
+]).superRefine((slide, ctx) => {
+  if (slide.type === "pricing_tiers" && slide.highlight !== undefined && slide.highlight >= slide.tiers.length) {
+    ctx.addIssue({ code: "custom", path: ["highlight"], message: "Highlight index is out of range" });
+  }
+});
 
 export type Slide = z.infer<typeof SlideSchema>;
 export type SlideType = Slide["type"];

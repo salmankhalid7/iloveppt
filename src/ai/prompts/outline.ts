@@ -25,6 +25,11 @@ Layouts you can use, and when:
 - chart_takeaway: a comparison or trend across 2+ data points from the source, with one insight.
 - quote: a direct quote that appears word for word in the source, with who said it.
 - closing_ask: the final slide, a concrete request or next step.
+- agenda: what the deck covers, as 3 to ${LIMITS.agendaMaxItems} items; only for decks of 10+ slides, right after the title.
+- problem_solution: the pain and the answer, side by side in one slide.
+- process_steps: 3 or 4 ordered steps of how something works (no dates; use timeline for dated steps).
+- market_size: total, serviceable and obtainable market, when the source gives all three figures.
+- pricing_tiers: 2 or 3 plans with prices, when the source gives them.
 
 Rules:
 - Use only facts from the numbered source sentences. Never invent numbers, names, quotes or results.

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { additionsFor, canRemoveStep, insertSlide, newSlide, removeStep } from "@/editor/additions";
+import { additionsFor, insertSlide, newSlide, removalsFor, removeItem } from "@/editor/additions";
 import { getField } from "@/editor/fields";
 import { SLIDE_TYPES, SlideSchema, type Slide } from "@/slides/schema";
 
@@ -48,11 +48,22 @@ describe("timeline steps", () => {
     let t = newSlide("timeline", deck);
     t = additionsFor(t).find((a) => a.key === "steps")!.apply(t);
     t = SlideSchema.parse({ ...t, locked: ["steps.0.heading", "steps.2", "steps.3.label"] });
-    expect(canRemoveStep(t)).toBe(true);
-    const r = removeStep(t, 2);
+    expect(removalsFor(t)).toHaveLength(4);
+    const r = removeItem(t, 2);
     expect(r.type === "timeline" && r.steps.map((s) => s.heading)).toEqual(["Start", "Build", "Next"]);
     expect(r.locked).toEqual(["steps.0.heading", "steps.2.label"]);
-    expect(canRemoveStep(r)).toBe(false);
-    expect(removeStep(r, 0)).toBe(r);
+    expect(removalsFor(r)).toEqual([]);
+    expect(removeItem(r, 0)).toBe(r);
+  });
+});
+
+describe("removing plans", () => {
+  it("keeps the highlight on the same plan", () => {
+    let p = newSlide("pricing_tiers", deck);
+    p = additionsFor(p).find((a) => a.label === "Plan")!.apply(p); // Starter, Pro (highlighted), Business
+    const r = removeItem(p, 0);
+    expect(r.type === "pricing_tiers" && [r.tiers.map((t) => t.name), r.highlight]).toEqual([["Pro", "Business"], 0]);
+    const r2 = removeItem(p, 1);
+    expect(r2.type === "pricing_tiers" && r2.highlight).toBeUndefined();
   });
 });

@@ -31,6 +31,11 @@ const LAYOUT_GUIDE: Record<SlideType, string> = {
   chart_takeaway: `Pick the chart kind that fits: column for comparing a few categories or periods, bar for ranking named items, line for a trend over 4+ periods, pie only for parts of a whole (max ${LIMITS.pieMaxSlices} slices). Every value must come from the source. Set highlight to the category the title is about. takeaway is the one insight the chart proves.`,
   quote: `quote must be copied word for word from the source. attribution.name is who said it as the source names them (a role is fine if no name is given).`,
   closing_ask: `points: what the audience gets or must decide, at most ${LIMITS.bullets}. contact only if the source gives one.`,
+  agenda: `3 to ${LIMITS.agendaMaxItems} items in the order the deck covers them; heading is a short topic, detail an optional one-line note.`,
+  problem_solution: `problem.text states the pain plainly; solution.text answers it directly. Labels are short, like "The problem" and "Our answer".`,
+  process_steps: `3 or 4 steps in order, same grammatical shape; heading is the action, body one line on how.`,
+  market_size: `Exactly three tiers, largest first: total market, serviceable market, obtainable market. value is the figure exactly as the source gives it (at most ${LIMITS.statChars} characters). label names the tier.`,
+  pricing_tiers: `2 or 3 plans from the source with their real prices; features are short noun phrases. Set highlight to the plan the deck recommends, if any.`,
 };
 
 export interface SlideContext {

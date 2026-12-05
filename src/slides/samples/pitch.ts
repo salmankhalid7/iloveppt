@@ -91,6 +91,28 @@ export const pitchDeck: DeckContent = {
       ],
     },
     {
+      id: "p11",
+      type: "market_size",
+      title: "Utilities alone spend $4.1B a year on field service software",
+      tiers: [
+        { value: "$4.1B", label: "Total market", detail: "Field service software for utilities worldwide" },
+        { value: "$1.2B", label: "Serviceable market", detail: "Mid-sized utilities in North America and Europe" },
+        { value: "$90M", label: "Obtainable by 2030", detail: "Three percent of the serviceable market" },
+      ],
+      source: "Kestrel market model, 2026",
+    },
+    {
+      id: "p12",
+      type: "pricing_tiers",
+      title: "Pricing scales with the size of the field team",
+      tiers: [
+        { name: "Team", price: "$29", period: "per technician", features: ["Smart dispatch", "Mobile job cards"] },
+        { name: "Utility", price: "$49", period: "per technician", features: ["Everything in Team", "Parts reservation", "Live schedule"] },
+        { name: "Enterprise", price: "Custom", features: ["Everything in Utility", "Single sign-on", "Dedicated support"] },
+      ],
+      highlight: 1,
+    },
+    {
       id: "p10",
       type: "closing_ask",
       title: "We're raising $2M to reach fifty customers",

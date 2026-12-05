@@ -1,6 +1,11 @@
+import { AgendaLayout } from "./AgendaLayout";
 import { BigStatLayout } from "./BigStatLayout";
 import { ChartTakeawayLayout } from "./ChartTakeawayLayout";
 import { ClosingAskLayout } from "./ClosingAskLayout";
+import { MarketSizeLayout } from "./MarketSizeLayout";
+import { PricingTiersLayout } from "./PricingTiersLayout";
+import { ProblemSolutionLayout } from "./ProblemSolutionLayout";
+import { ProcessStepsLayout } from "./ProcessStepsLayout";
 import { QuoteLayout } from "./QuoteLayout";
 import { SectionDividerLayout } from "./SectionDividerLayout";
 import { StatementLayout } from "./StatementLayout";
@@ -25,4 +30,9 @@ export const LAYOUTS: LayoutRegistry = {
   chart_takeaway: ChartTakeawayLayout,
   quote: QuoteLayout,
   closing_ask: ClosingAskLayout,
+  agenda: AgendaLayout,
+  problem_solution: ProblemSolutionLayout,
+  process_steps: ProcessStepsLayout,
+  market_size: MarketSizeLayout,
+  pricing_tiers: PricingTiersLayout,
 };

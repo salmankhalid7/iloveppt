@@ -19,6 +19,11 @@ export const TYPE_LABELS: Record<SlideType, string> = {
   chart_takeaway: "Chart",
   quote: "Quote",
   closing_ask: "Closing ask",
+  agenda: "Agenda",
+  problem_solution: "Problem and solution",
+  process_steps: "Process steps",
+  market_size: "Market size",
+  pricing_tiers: "Pricing",
 };
 
 const VARIANT_LABELS: Record<string, string> = {
@@ -60,6 +65,7 @@ const CONVERSIONS: { [T in SlideType]?: Partial<Record<SlideType, (s: Extract<Sl
     title: (s) => ({ ...keep(s), type: "title", title: s.title, subtitle: s.kicker }),
   },
   three_points: {
+    process_steps: (s) => ({ ...keep(s), type: "process_steps", title: s.title, source: s.source, steps: s.points.map((p) => ({ heading: p.heading, body: p.body })) }),
     timeline: (s) => ({
       ...keep(s),
       type: "timeline",
@@ -67,6 +73,9 @@ const CONVERSIONS: { [T in SlideType]?: Partial<Record<SlideType, (s: Extract<Sl
       source: s.source,
       steps: s.points.map((p, i) => ({ label: `Step ${i + 1}`, heading: p.heading, body: p.body })),
     }),
+  },
+  process_steps: {
+    three_points: (s) => ({ ...keep(s), type: "three_points", title: s.title, source: s.source, points: s.steps.map((st) => ({ heading: st.heading, body: st.body })) }),
   },
   timeline: {
     three_points: (s) => ({

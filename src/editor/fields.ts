@@ -88,6 +88,40 @@ const FIELDS: { [T in SlideType]: Record<string, FieldLimit> } = {
     "points.*": w("Point", LIMITS.bulletWords, "remove_item"),
     contact: ch("Contact", 80, "remove"),
   },
+  agenda: {
+    title: w("Agenda title", LIMITS.sectionTitleWords),
+    "items.*.heading": w("Agenda item", LIMITS.headingWords),
+    "items.*.detail": w("Agenda detail", 12, "remove"),
+  },
+  problem_solution: {
+    title: ACTION_TITLE,
+    "problem.label": w("Problem label", 4),
+    "problem.text": w("Problem", LIMITS.subtitleWords),
+    "solution.label": w("Solution label", 4),
+    "solution.text": w("Solution", LIMITS.subtitleWords),
+    source: SOURCE,
+  },
+  process_steps: {
+    title: ACTION_TITLE,
+    "steps.*.heading": w("Step heading", LIMITS.headingWords),
+    "steps.*.body": w("Step text", 12),
+    source: SOURCE,
+  },
+  market_size: {
+    title: ACTION_TITLE,
+    "tiers.*.value": ch("Market size", LIMITS.statChars),
+    "tiers.*.label": w("Market label", 4),
+    "tiers.*.detail": w("Market detail", 12, "remove"),
+    source: SOURCE,
+  },
+  pricing_tiers: {
+    title: ACTION_TITLE,
+    "tiers.*.name": w("Plan name", 3),
+    "tiers.*.price": ch("Price", 10),
+    "tiers.*.period": w("Price period", 3, "remove"),
+    "tiers.*.features.*": w("Feature", LIMITS.labelWords, "remove_item"),
+    source: SOURCE,
+  },
 };
 
 const pattern = (path: FieldPath) => path.map((p) => (typeof p === "number" ? "*" : p)).join(".");

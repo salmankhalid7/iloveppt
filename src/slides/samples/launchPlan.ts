@@ -70,6 +70,13 @@ export const launchPlanDeck: DeckContent = {
       ],
     },
     {
+      id: "t9",
+      type: "problem_solution",
+      title: "Tandem turns money chats into one shared balance",
+      problem: { label: "The problem", text: "Housemates track shared bills in group chats and nobody knows who is behind" },
+      solution: { label: "Our answer", text: "One balance for the whole house, settled in a tap" },
+    },
+    {
       id: "t8",
       type: "closing_ask",
       title: "Join the launch team for the campus pilots",

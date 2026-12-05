@@ -123,4 +123,54 @@ export const SAMPLE_SLIDES: Slide[] = [
     title: "Most of the saving needs no new systems",
     support: "Planning and stock decisions change; the software stays the same.",
   },
+  {
+    id: "s16",
+    type: "agenda",
+    title: "What we'll cover today",
+    items: [
+      { heading: "Where we are", detail: "Idle time and what it costs" },
+      { heading: "What we found", detail: "Three causes behind most of the waiting" },
+      { heading: "What we propose", detail: "A pilot in two regions" },
+    ],
+  },
+  {
+    id: "s17",
+    type: "problem_solution",
+    title: "Kestrel turns waiting time into working time",
+    problem: { label: "The problem", text: "Technicians wait for parts, directions and dispatch calls" },
+    solution: { label: "Our answer", text: "Every job arrives ready to start" },
+    source: "Kestrel survey of 410 technicians",
+  },
+  {
+    id: "s18",
+    type: "process_steps",
+    title: "A job moves through four steps without a phone call",
+    steps: [
+      { heading: "Job created", body: "From the customer portal or the call centre" },
+      { heading: "Matched", body: "Routed by skill, location and parts on the truck" },
+      { heading: "Prepared", body: "Parts reserved and directions sent ahead" },
+      { heading: "Closed", body: "Customer signs on the technician's phone" },
+    ],
+  },
+  {
+    id: "s19",
+    type: "market_size",
+    title: "Field service software for utilities is a $4.1B market",
+    tiers: [
+      { value: "$4.1B", label: "Total market", detail: "Utilities worldwide" },
+      { value: "$1.2B", label: "Serviceable market", detail: "Mid-sized utilities in our regions" },
+      { value: "$90M", label: "Obtainable market" },
+    ],
+    source: "Kestrel market model",
+  },
+  {
+    id: "s20",
+    type: "pricing_tiers",
+    title: "Two plans, priced per technician",
+    tiers: [
+      { name: "Team", price: "$29", period: "per technician", features: ["Smart dispatch", "Mobile job cards"] },
+      { name: "Utility", price: "$49", period: "per technician", features: ["Everything in Team", "Parts reservation", "Live schedule"] },
+    ],
+    highlight: 1,
+  },
 ];

@@ -1,4 +1,9 @@
+import { AGENDA_COLS } from "@/slides/layouts/AgendaLayout";
 import { CHART_BOX } from "@/slides/layouts/ChartTakeawayLayout";
+import { MARKET_CIRCLES, MARKET_TEXT } from "@/slides/layouts/MarketSizeLayout";
+import { PLAN_PAD, planWidth } from "@/slides/layouts/PricingTiersLayout";
+import { PROBLEM_SOLUTION_WIDTH } from "@/slides/layouts/ProblemSolutionLayout";
+import { STEP_PAD, stepWidth } from "@/slides/layouts/ProcessStepsLayout";
 import { variantOf } from "@/slides/layoutSelect";
 import { baselineOffset, styleFor } from "@/slides/measure";
 import type { Slide, SlideOfType, StyleFamily } from "@/slides/schema";
@@ -355,6 +360,138 @@ function closingAsk(s: SlideOfType<"closing_ask">, f: StyleFamily): Shape[] {
   return stack(blocks);
 }
 
+function agenda(s: SlideOfType<"agenda">, f: StyleFamily): Shape[] {
+  const number = (i: number) => String(i + 1).padStart(2, "0");
+  const rows = s.items.map((item, i) => {
+    const parts = [
+      { t: textBox(f, "label", number(i), AGENDA_COLS.number.x, 0, AGENDA_COLS.number.width, { color: "primary" }), role: "label" as const },
+      { t: textBox(f, "heading", item.heading, AGENDA_COLS.heading.x, 0, AGENDA_COLS.heading.width, { field: `items.${i}.heading` }), role: "heading" as const },
+      ...(item.detail
+        ? [{ t: textBox(f, "body", item.detail, AGENDA_COLS.detail.x, 0, AGENDA_COLS.detail.width, { color: "muted", field: `items.${i}.detail` }), role: "body" as const }]
+        : []),
+    ];
+    // align-items: baseline
+    const base = parts.map((x) => baselineOffset(x.t.style, lh(x.role)));
+    const top = Math.max(...base);
+    const contentH = Math.max(...parts.map((x, k) => top - base[k] + x.t.h));
+    const border = ruleWidth(f);
+    return {
+      h: border + space(4) * 2 + contentH,
+      place: (y: number): Shape[] => [
+        rect(CONTENT.x, y, CONTENT.width, border, i === 0 ? "primary" : "rule"),
+        ...parts.map((x, k) => ({ ...x.t, y: y + border + space(4) + top - base[k] })),
+      ],
+    };
+  });
+  return stack([...actionTitle(f, s.title), group(rows, { autoTop: true, autoBottom: true })]);
+}
+
+function problemSolution(s: SlideOfType<"problem_solution">, f: StyleFamily): Shape[] {
+  const w = PROBLEM_SOLUTION_WIDTH;
+  const part = (key: "problem" | "solution", labelColor: Paint, role: "heading" | "title", color: Paint) =>
+    group([
+      piece(textBox(f, "label", s[key].label, CONTENT.x, 0, w, { color: labelColor, field: `${key}.label` })),
+      piece(textBox(f, role, s[key].text, CONTENT.x, 0, w, { color, field: `${key}.text` }), space(2)),
+    ]);
+  const problem = part("problem", "accent", "heading", "muted");
+  const solution = part("solution", "primary", "title", "text");
+  const body = group(
+    [
+      { h: problem.h, place: problem.place },
+      piece(rect(CONTENT.x, 0, space(20), space(1), "primary"), space(6)),
+      { h: solution.h, gapBefore: space(6), place: solution.place },
+    ],
+    { autoTop: true, autoBottom: true },
+  );
+  return stack([...actionTitle(f, s.title), body, ...sourceLine(f, s.source)]);
+}
+
+function processSteps(s: SlideOfType<"process_steps">, f: StyleFamily): Shape[] {
+  const w = stepWidth(s.steps.length);
+  const inner = w - 2 * STEP_PAD;
+  const cards = s.steps.map((step, i) => {
+    const x = CONTENT.x + i * (w + GRID.gutter);
+    const num = textBox(f, "title", String(i + 1), x + STEP_PAD, 0, inner, { color: "primary" });
+    const heading = textBox(f, "heading", step.heading, x + STEP_PAD, 0, inner, { field: `steps.${i}.heading` });
+    const body = textBox(f, "body", step.body, x + STEP_PAD, 0, inner, { color: "muted", field: `steps.${i}.body` });
+    return { x, num, heading, body, contentH: num.h + space(3) + heading.h + space(3) + body.h };
+  });
+  const h = Math.max(...cards.map((c) => c.contentH)) + 2 * STEP_PAD; // align-items: stretch
+  const row: Block = {
+    h,
+    autoTop: true,
+    autoBottom: true,
+    place: (y) =>
+      cards.flatMap((c) => {
+        const top = y + STEP_PAD;
+        return [
+          rect(c.x, y, w, h, "surface", STYLE_FAMILIES[f].radius),
+          { ...c.num, y: top },
+          { ...c.heading, y: top + c.num.h + space(3) },
+          { ...c.body, y: top + c.num.h + space(3) + c.heading.h + space(3) },
+        ];
+      }),
+  };
+  return stack([...actionTitle(f, s.title), row, ...sourceLine(f, s.source)]);
+}
+
+function marketSize(s: SlideOfType<"market_size">, f: StyleFamily): Shape[] {
+  const outer = MARKET_CIRCLES[0];
+  const fills = ["surface", "accent", "primary"] as const;
+  const valueColors = ["muted", "accent", "primary"] as const;
+  const tiers = s.tiers.map((tier, i) => {
+    const value = textBox(f, "title", tier.value, MARKET_TEXT.x, 0, MARKET_TEXT.width, { color: valueColors[i], field: `tiers.${i}.value` });
+    const label = textBox(f, "heading", tier.label, MARKET_TEXT.x, 0, MARKET_TEXT.width, { field: `tiers.${i}.label` });
+    const detail = tier.detail ? textBox(f, "body", tier.detail, MARKET_TEXT.x, 0, MARKET_TEXT.width, { color: "muted", field: `tiers.${i}.detail` }) : null;
+    return group([piece(value), piece(label, space(1)), ...(detail ? [piece(detail, space(1))] : [])], { gapBefore: i ? space(5) : 0 });
+  });
+  const list = group(tiers.map((t) => ({ h: t.h, gapBefore: t.gapBefore, place: t.place })));
+  const h = Math.max(outer, list.h); // align-items: center
+  const row: Block = {
+    h,
+    autoTop: true,
+    autoBottom: true,
+    place: (y) => {
+      const cy = y + (h - outer) / 2;
+      return [
+        ...MARKET_CIRCLES.map((d, i): Shape => ({ kind: "ellipse", x: CONTENT.x + (outer - d) / 2, y: cy + outer - d, w: d, h: d, fill: fills[i] })),
+        ...list.place(y + (h - list.h) / 2),
+      ];
+    },
+  };
+  return stack([...actionTitle(f, s.title), row, ...sourceLine(f, s.source)]);
+}
+
+function pricingTiers(s: SlideOfType<"pricing_tiers">, f: StyleFamily): Shape[] {
+  const w = planWidth(s.tiers.length);
+  const inner = w - 2 * PLAN_PAD;
+  const plans = s.tiers.map((tier, i) => {
+    const pick = s.highlight === i;
+    const x = CONTENT.x + i * (w + GRID.gutter);
+    const tx = x + PLAN_PAD;
+    const content = group([
+      piece(textBox(f, "label", tier.name, tx, 0, inner, { color: pick ? "primary" : "muted", field: `tiers.${i}.name` })),
+      piece(textBox(f, "title", tier.price, tx, 0, inner, { color: pick ? "primary" : "text", field: `tiers.${i}.price` }), space(3)),
+      ...(tier.period ? [piece(textBox(f, "caption", tier.period, tx, 0, inner, { color: "muted", field: `tiers.${i}.period` }), space(3))] : []),
+      piece(bulletBox(f, tier.features, tx, inner, pick ? "primary" : "muted", `tiers.${i}.features`), space(3) + space(2)),
+    ]);
+    return { x, pick, content };
+  });
+  const h = space(1) + 2 * PLAN_PAD + Math.max(...plans.map((p) => p.content.h)); // align-items: stretch
+  const row: Block = {
+    h,
+    autoTop: true,
+    autoBottom: true,
+    place: (y) =>
+      plans.flatMap((p) => [
+        ...(p.pick ? [rect(p.x, y, w, h, "surface", STYLE_FAMILIES[f].radius)] : []),
+        rect(p.x, y, w, space(1), p.pick ? "primary" : "rule"),
+        ...p.content.place(y + space(1) + PLAN_PAD),
+      ]),
+  };
+  return stack([...actionTitle(f, s.title), row, ...sourceLine(f, s.source)]);
+}
+
 export function sceneFor(slide: Slide, family: StyleFamily): Scene {
   const shapes = (() => {
     switch (slide.type) {
@@ -378,6 +515,16 @@ export function sceneFor(slide: Slide, family: StyleFamily): Scene {
         return quote(slide, family);
       case "closing_ask":
         return closingAsk(slide, family);
+      case "agenda":
+        return agenda(slide, family);
+      case "problem_solution":
+        return problemSolution(slide, family);
+      case "process_steps":
+        return processSteps(slide, family);
+      case "market_size":
+        return marketSize(slide, family);
+      case "pricing_tiers":
+        return pricingTiers(slide, family);
     }
   })();
   return { background: "background", shapes, notes: slide.notes };
