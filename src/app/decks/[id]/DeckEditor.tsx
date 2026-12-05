@@ -10,7 +10,9 @@ import type { EditHandle } from "@/slides/editing/types";
 import { ScaledSlide } from "@/slides/ScaledSlide";
 import type { Slide, StyleFamily } from "@/slides/schema";
 import { SlideView } from "@/slides/SlideView";
+import { applyChanges } from "@/editor/aiChanges";
 import { saveSlides } from "./actions";
+import { AiEditPanel } from "./AiEditPanel";
 import { LayoutPicker } from "./LayoutPicker";
 import { VersionHistory } from "./VersionHistory";
 import { SlideSidebar } from "./SlideSidebar";
@@ -365,6 +367,30 @@ export function DeckEditor({
               </p>
             )}
             {check && <SourcesPanel slideNumber={index + 1} verification={check} />}
+            <AiEditPanel
+              key={selected.id}
+              deckId={deckId}
+              slides={slides}
+              slide={selected}
+              slideNumber={index + 1}
+              fieldPath={lastPath && getField(selected, lastPath) !== undefined ? lastPath : null}
+              disabled={conflict}
+              onAccept={(changes) => {
+                discardUnsaved();
+                const r = applyChanges(slides, changes);
+                if (r.applied > 0) {
+                  const edited = new Set(changes.map((c) => c.slideId));
+                  setFallbackIds((f) => new Set([...f].filter((id) => !edited.has(id))));
+                  apply(r.slides, {
+                    label: r.stale ? `AI edit (${r.stale} skipped: text changed meanwhile)` : "AI edit",
+                    notice: true,
+                    snapshot: "ai_edit",
+                  });
+                } else {
+                  setNotice("The AI edit wasn't applied: that text changed meanwhile");
+                }
+              }}
+            />
             <LayoutPicker
               slide={selected}
               family={family}

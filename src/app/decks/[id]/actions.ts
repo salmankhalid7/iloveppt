@@ -7,6 +7,7 @@ import { exportJobDeps } from "@/jobs/exportDeps";
 import { EXPORT_FORMATS, runExportJob } from "@/jobs/exportJob";
 import { enqueueExport, workerEnabled } from "@/jobs/queue";
 import { deleteOwnedDeck } from "@/lib/decks";
+import { proposeOwnedEdit, type ProposeResult } from "@/lib/aiEdit";
 import { saveOwnedSlides, type SaveResult } from "@/lib/deckEdit";
 import { ExportError, requestExport } from "@/lib/exports";
 import { getOwnedVersionSlides, listOwnedVersions, type VersionSummary } from "@/lib/versions";
@@ -24,6 +25,11 @@ const SnapshotSchema = z.enum(["ai_edit", "restore"]).optional();
 export async function saveSlides(input: { deckId: string; slides: unknown; version: string; snapshot?: string }): Promise<SaveResult> {
   const snapshot = SnapshotSchema.safeParse(input.snapshot);
   return saveOwnedSlides(String(input.deckId), input.slides, String(input.version), { snapshot: snapshot.success ? snapshot.data : undefined });
+}
+
+/** Scoped AI edit: returns proposed changes for the editor to show as a diff (nothing is saved). */
+export async function proposeEdit(input: { deckId: string; scope: unknown; instruction: unknown }): Promise<ProposeResult> {
+  return proposeOwnedEdit(String(input.deckId), input.scope, input.instruction);
 }
 
 /** The deck's saved versions, newest first. */
