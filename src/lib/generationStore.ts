@@ -9,6 +9,7 @@ import {
   type GenerationState,
   type GenerationStore,
 } from "@/ai/generateDeck";
+import { insertVersion } from "@/lib/versionStore";
 import { SlidesSchema } from "@/slides/schema";
 
 /**
@@ -25,10 +26,14 @@ export function dbGenerationStore(userId: string, deckId: string): GenerationSto
       await getDb().update(decks).set({ generation: state }).where(where);
     },
     async finish(deck, state) {
-      await getDb()
+      const slides = SlidesSchema.parse(deck.slides);
+      const [row] = await getDb()
         .update(decks)
-        .set({ title: deck.title, styleFamily: deck.styleFamily, slides: SlidesSchema.parse(deck.slides), status: "ready", generation: state })
-        .where(where);
+        .set({ title: deck.title, styleFamily: deck.styleFamily, slides, status: "ready", generation: state })
+        .where(where)
+        .returning({ id: decks.id });
+      // "As generated", so the user can always go back to it.
+      if (row) await insertVersion(userId, deckId, slides, "ai_generate");
     },
     async fail(state) {
       await getDb().update(decks).set({ status: "failed", generation: state }).where(where);

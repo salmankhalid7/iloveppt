@@ -9,6 +9,16 @@ const slide = (id: string) => SlideSchema.parse({ id, type: "statement", title: 
 
 let owned: Record<string, unknown> | null;
 vi.mock("@/lib/auth", () => ({ getOwnedDeck: async () => owned }));
+const versionCalls: string[] = [];
+vi.mock("@/lib/versionStore", () => ({
+  insertVersion: async (_u: string, _d: string, slides: { id: string }[], reason: string) => {
+    versionCalls.push(`${reason}:${slides.map((s) => s.id).join(",")}`);
+  },
+  checkpointIfDue: async (_u: string, _d: string, slides: { id: string }[]) => {
+    versionCalls.push(`checkpoint:${slides.map((s) => s.id).join(",")}`);
+    return true;
+  },
+}));
 let sourceText: string | null = null;
 vi.mock("@/lib/sources", () => ({ getOwnedSourceDoc: async () => (sourceText === null ? null : { text: sourceText }) }));
 
@@ -31,6 +41,7 @@ const { saveOwnedSlides } = await import("@/lib/deckEdit");
 
 beforeEach(() => {
   updates.length = 0;
+  versionCalls.length = 0;
   sourceText = null;
   returning = [{ updatedAt: new Date("2026-12-05T10:01:00.000Z") }];
   owned = {
@@ -107,5 +118,14 @@ describe("saveOwnedSlides", () => {
     const withNumber = SlideSchema.parse({ id: "s1", type: "statement", title: "Revenue grew 45%", sourceRefs: [0] });
     const r = await saveOwnedSlides(DECK, [withNumber], VERSION);
     expect(r.ok && r.review.checks?.s1.unverified.map((n) => n.display)).toEqual(["45%"]);
+  });
+
+  it("keeps the previous state: a checkpoint normally, always before a restore or AI edit, never on a conflict", async () => {
+    await saveOwnedSlides(DECK, [slide("s3")], VERSION);
+    await saveOwnedSlides(DECK, [slide("s1")], VERSION, { snapshot: "restore" });
+    await saveOwnedSlides(DECK, [slide("s2")], VERSION, { snapshot: "ai_edit" });
+    returning = [];
+    await saveOwnedSlides(DECK, [slide("s2")], VERSION, { snapshot: "ai_edit" });
+    expect(versionCalls).toEqual(["checkpoint:s1,s2,s3", "restore:s1,s2,s3", "ai_edit:s1,s2,s3"]);
   });
 });

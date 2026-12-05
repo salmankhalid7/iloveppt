@@ -9,6 +9,8 @@ import { enqueueExport, workerEnabled } from "@/jobs/queue";
 import { deleteOwnedDeck } from "@/lib/decks";
 import { saveOwnedSlides, type SaveResult } from "@/lib/deckEdit";
 import { ExportError, requestExport } from "@/lib/exports";
+import { getOwnedVersionSlides, listOwnedVersions, type VersionSummary } from "@/lib/versions";
+import type { Slide } from "@/slides/schema";
 
 /** Delete from the deck page itself, then go back to the dashboard. */
 export async function deleteDeckAndLeave(formData: FormData) {
@@ -16,9 +18,22 @@ export async function deleteDeckAndLeave(formData: FormData) {
   redirect("/dashboard");
 }
 
+const SnapshotSchema = z.enum(["ai_edit", "restore"]).optional();
+
 /** Save the editor's slides (validated, ownership- and version-checked in saveOwnedSlides). */
-export async function saveSlides(input: { deckId: string; slides: unknown; version: string }): Promise<SaveResult> {
-  return saveOwnedSlides(String(input.deckId), input.slides, String(input.version));
+export async function saveSlides(input: { deckId: string; slides: unknown; version: string; snapshot?: string }): Promise<SaveResult> {
+  const snapshot = SnapshotSchema.safeParse(input.snapshot);
+  return saveOwnedSlides(String(input.deckId), input.slides, String(input.version), { snapshot: snapshot.success ? snapshot.data : undefined });
+}
+
+/** The deck's saved versions, newest first. */
+export async function listVersions(deckId: string): Promise<VersionSummary[]> {
+  return listOwnedVersions(String(deckId));
+}
+
+/** One version's slides, to preview or restore. */
+export async function getVersion(deckId: string, versionId: string): Promise<Slide[] | null> {
+  return getOwnedVersionSlides(String(deckId), String(versionId));
 }
 
 const StartExportSchema = z.object({ deckId: z.uuid(), format: z.enum(EXPORT_FORMATS) });

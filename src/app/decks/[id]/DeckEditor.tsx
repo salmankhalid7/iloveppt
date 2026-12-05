@@ -1,7 +1,8 @@
 "use client";
 
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { applyField, getField, limitFor, meter, pathKey, type FieldPath } from "@/editor/fields";
+import { emptyHistory, push, redo as redoStep, undo as undoStep } from "@/editor/history";
 import { deleteSlide, duplicateSlide, moveSlide, selectionAfterDelete } from "@/editor/ops";
 import type { DeckReview, FitNote } from "@/lib/deckReview";
 import type { EditHandle } from "@/slides/editing/types";
@@ -10,6 +11,7 @@ import type { Slide, StyleFamily } from "@/slides/schema";
 import { SlideView } from "@/slides/SlideView";
 import { saveSlides } from "./actions";
 import { LayoutPicker } from "./LayoutPicker";
+import { VersionHistory } from "./VersionHistory";
 import { SlideSidebar } from "./SlideSidebar";
 import { SourcesPanel } from "./SourcesPanel";
 
@@ -28,6 +30,9 @@ const METER_COLOR = {
   over: "text-red-700 dark:text-red-300",
   empty: "text-red-700 dark:text-red-300",
 } as const;
+
+const TOOL =
+  "rounded-md px-2.5 py-1 text-sm text-zinc-700 hover:bg-zinc-100 disabled:opacity-40 dark:text-zinc-200 dark:hover:bg-zinc-800";
 
 const parsePath = (key: string): FieldPath => key.split(".").map((p) => (/^\d+$/.test(p) ? Number(p) : p));
 
@@ -57,7 +62,10 @@ export function DeckEditor({
   const [slides, setSlides] = useState(initialSlides);
   const [selectedId, setSelectedId] = useState(initialSlides[0]?.id ?? "");
   const [save, setSave] = useState<SaveState>("saved");
-  const [undo, setUndo] = useState<{ slides: Slide[]; selectedId: string; label: string } | null>(null);
+  const [history, setHistory] = useState(emptyHistory);
+  // Shown after a change worth a visible "Undo" (deleting a slide, restoring a version).
+  const [notice, setNotice] = useState<string | null>(null);
+  const [showHistory, setShowHistory] = useState(false);
   const version = useRef(initialVersion);
   const queue = useRef(Promise.resolve());
   const blocked = useRef(false);
@@ -83,13 +91,13 @@ export function DeckEditor({
   );
 
   const persist = useCallback(
-    (next: Slide[]) => {
+    (next: Slide[], snapshot?: "ai_edit" | "restore") => {
       // Saves run one at a time, in order, each with the version the last one returned.
       queue.current = queue.current.then(async () => {
         if (blocked.current) return;
         setSave("saving");
         try {
-          const r = await saveSlides({ deckId, slides: next, version: version.current });
+          const r = await saveSlides({ deckId, slides: next, version: version.current, snapshot });
           if (r.ok) {
             version.current = r.updatedAt;
             setReview((old) => ({ overflow: r.review.overflow, checks: r.review.checks ?? old.checks }));
@@ -106,17 +114,6 @@ export function DeckEditor({
     [deckId],
   );
 
-  const apply = (next: Slide[], opts: { select?: string; undoLabel?: string } = {}) => {
-    if (blocked.current || next === slides) return;
-    setUndo(opts.undoLabel ? { slides, selectedId, label: opts.undoLabel } : null);
-    setSlides(next);
-    if (opts.select) setSelectedId(opts.select);
-    persist(next);
-  };
-
-  const index = Math.max(0, slides.findIndex((s) => s.id === selectedId));
-  const selected = slides[index];
-
   const discardUnsaved = () => {
     setActive(null);
     if (invalid) {
@@ -125,12 +122,60 @@ export function DeckEditor({
     }
   };
 
+  const apply = (
+    next: Slide[],
+    opts: { select?: string; label?: string; notice?: boolean; snapshot?: "ai_edit" | "restore" } = {},
+  ) => {
+    if (blocked.current || next === slides) return;
+    const label = opts.label ?? "Edit";
+    setHistory((h) => push(h, { slides, selectedId, label }));
+    setNotice(opts.notice ? label : null);
+    setSlides(next);
+    if (opts.select) setSelectedId(opts.select);
+    persist(next, opts.snapshot);
+  };
+
+  const travel = (dir: "undo" | "redo") => {
+    if (blocked.current) return;
+    const step = (dir === "undo" ? undoStep : redoStep)(history, { slides, selectedId });
+    if (!step) return;
+    discardUnsaved();
+    setHistory(step.history);
+    setNotice(null);
+    setSlides(step.to.slides);
+    setSelectedId(step.to.slides.some((s) => s.id === step.to.selectedId) ? step.to.selectedId : (step.to.slides[0]?.id ?? ""));
+    persist(step.to.slides);
+  };
+
+  // Ctrl/Cmd+Z and Ctrl/Cmd+Shift+Z (or Ctrl+Y), except while typing in a text field.
+  const travelRef = useRef(travel);
+  useEffect(() => {
+    travelRef.current = travel;
+  });
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement | null;
+      if (t && (t.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(t.tagName))) return;
+      if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
+      const key = e.key.toLowerCase();
+      if (key === "z" || key === "y") {
+        e.preventDefault();
+        travelRef.current(key === "y" || e.shiftKey ? "redo" : "undo");
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
+  const index = Math.max(0, slides.findIndex((s) => s.id === selectedId));
+  const selected = slides[index];
+
   const actions = {
     select: (id: string) => {
       if (id !== selectedId) discardUnsaved();
       setSelectedId(id);
     },
-    move: (from: number, to: number) => apply(moveSlide(slides, from, to)),
+    move: (from: number, to: number) => apply(moveSlide(slides, from, to), { label: `Slide ${from + 1} moved` }),
     duplicate: (i: number) => {
       const next = duplicateSlide(slides, i);
       const copy = next[i + 1].id;
@@ -141,12 +186,12 @@ export function DeckEditor({
         checks: r.checks && r.checks[orig] ? { ...r.checks, [copy]: r.checks[orig] } : r.checks,
       }));
       discardUnsaved();
-      apply(next, { select: copy });
+      apply(next, { select: copy, label: `Slide ${i + 1} duplicated` });
     },
     remove: (i: number) => {
       const next = deleteSlide(slides, i);
       discardUnsaved();
-      apply(next, { select: next[selectionAfterDelete(slides.length, i)]?.id, undoLabel: `Slide ${i + 1} deleted` });
+      apply(next, { select: next[selectionAfterDelete(slides.length, i)]?.id, label: `Slide ${i + 1} deleted`, notice: true });
     },
   };
 
@@ -173,7 +218,7 @@ export function DeckEditor({
             setInvalid(null);
             if (r.changed) {
               if (fallbackIds.has(selected.id)) setFallbackIds((f) => new Set([...f].filter((id) => id !== selected.id)));
-              apply(slides.map((s) => (s.id === selected.id ? r.slide : s)));
+              apply(slides.map((s) => (s.id === selected.id ? r.slide : s)), { label: `${limitFor(selected.type, path)?.label ?? "Text"} edited` });
             }
             return true;
           },
@@ -190,23 +235,51 @@ export function DeckEditor({
         <span role="status" aria-live="polite" className={save === "error" || conflict ? "text-red-700 dark:text-red-300" : "text-zinc-500"}>
           {SAVE_LABEL[save]}
         </span>
-        {undo && !conflict && (
+        {notice && !conflict && (
           <span className="flex items-center gap-2 rounded-full bg-zinc-100 px-3 py-1 dark:bg-zinc-800">
-            {undo.label}
-            <button
-              type="button"
-              className="font-medium underline underline-offset-4"
-              onClick={() => {
-                const back = undo;
-                setUndo(null);
-                apply(back.slides, { select: back.selectedId });
-              }}
-            >
+            {notice}
+            <button type="button" className="font-medium underline underline-offset-4" onClick={() => travel("undo")}>
               Undo
             </button>
           </span>
         )}
+        <div className="ml-auto flex items-center gap-1">
+          <button
+            type="button"
+            className={TOOL}
+            disabled={conflict || history.past.length === 0}
+            onClick={() => travel("undo")}
+            title={history.past.length ? `Undo: ${history.past.at(-1)!.label} (Ctrl+Z)` : "Nothing to undo"}
+          >
+            Undo
+          </button>
+          <button
+            type="button"
+            className={TOOL}
+            disabled={conflict || history.future.length === 0}
+            onClick={() => travel("redo")}
+            title={history.future.length ? `Redo: ${history.future.at(-1)!.label} (Ctrl+Shift+Z)` : "Nothing to redo"}
+          >
+            Redo
+          </button>
+          <button type="button" className={TOOL} aria-expanded={showHistory} onClick={() => setShowHistory((v) => !v)}>
+            History
+          </button>
+        </div>
       </div>
+
+      {showHistory && (
+        <VersionHistory
+          deckId={deckId}
+          family={family}
+          disabled={conflict}
+          onClose={() => setShowHistory(false)}
+          onRestore={(restored, when) => {
+            discardUnsaved();
+            apply(restored, { select: restored[0]?.id, label: `Restored the version from ${when}`, notice: true, snapshot: "restore" });
+          }}
+        />
+      )}
 
       {conflict && (
         <p role="alert" className="flex flex-wrap items-center gap-3 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-900 dark:bg-red-950 dark:text-red-200">

@@ -1,7 +1,7 @@
 import { index, integer, jsonb, numeric, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
 
 // Tables are added in the phase that needs them (PLAN.md §5). Still to come:
-// deck_versions, brand_kits, templates, subscriptions.
+// brand_kits, templates, subscriptions.
 
 export const users = pgTable("users", {
   // Clerk user ID, e.g. "user_2abc..."
@@ -36,6 +36,31 @@ export const decks = pgTable(
       .$onUpdate(() => new Date()),
   },
   (t) => [index("decks_user_id_idx").on(t.userId, t.updatedAt)],
+);
+
+/**
+ * Saved states of a deck's slides (PLAN.md §5), for version history and
+ * one-click revert: the deck as generated, the state before every AI edit or
+ * restore, and a checkpoint every few minutes while editing by hand.
+ */
+export const deckVersions = pgTable(
+  "deck_versions",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    deckId: uuid("deck_id")
+      .notNull()
+      .references(() => decks.id, { onDelete: "cascade" }),
+    // Denormalised owner, so every query can filter by user directly.
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    /** Validate with SlidesSchema on read. */
+    slides: jsonb("slides").notNull(),
+    /** "ai_generate" | "ai_edit" | "manual" | "restore" (see src/lib/versions.ts) */
+    reason: text("reason").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("deck_versions_deck_created_idx").on(t.deckId, t.createdAt)],
 );
 
 /**
@@ -125,3 +150,4 @@ export type Deck = typeof decks.$inferSelect;
 export type UsageEvent = typeof usageEvents.$inferInsert;
 export type SourceDoc = typeof sourceDocs.$inferSelect;
 export type ExportRow = typeof exportsTable.$inferSelect;
+export type DeckVersionRow = typeof deckVersions.$inferSelect;

@@ -8,6 +8,7 @@ import { splitSentences } from "@/ai/sentences";
 import { getOwnedDeck } from "@/lib/auth";
 import { reviewSlides, type DeckReview } from "@/lib/deckReview";
 import { getOwnedSourceDoc } from "@/lib/sources";
+import { checkpointIfDue, insertVersion } from "@/lib/versionStore";
 import { SlidesSchema, type Slide } from "@/slides/schema";
 
 export type SaveResult =
@@ -20,7 +21,13 @@ export type SaveResult =
  * deck hasn't changed since the editor loaded it (another tab, a regenerate),
  * so nothing is silently overwritten.
  */
-export async function saveOwnedSlides(deckId: string, input: unknown, expectedUpdatedAt: string): Promise<SaveResult> {
+export async function saveOwnedSlides(
+  deckId: string,
+  input: unknown,
+  expectedUpdatedAt: string,
+  /** Keep the deck as it was before this save as a version ("before AI edit", "before restore"). */
+  opts: { snapshot?: "ai_edit" | "restore" } = {},
+): Promise<SaveResult> {
   const deck = await getOwnedDeck(deckId);
   if (!deck) return { ok: false, reason: "not_found", message: "Deck not found." };
   if (deck.status !== "ready") return { ok: false, reason: "not_ready", message: "This deck is still being generated." };
@@ -72,6 +79,11 @@ export async function saveOwnedSlides(deckId: string, input: unknown, expectedUp
   if (!row) {
     return { ok: false, reason: "conflict", message: "This deck was changed somewhere else (another tab?). Reload to get the latest version." };
   }
+  // History: the state before this save, always before an AI edit or a
+  // restore, otherwise as a checkpoint every few minutes.
+  if (opts.snapshot) await insertVersion(deck.userId, deck.id, deck.slides, opts.snapshot);
+  else await checkpointIfDue(deck.userId, deck.id, deck.slides, now);
+
   return { ok: true, updatedAt: row.updatedAt.toISOString(), review };
 }
 
