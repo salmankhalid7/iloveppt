@@ -1,6 +1,7 @@
 import PptxGenJS from "pptxgenjs";
 import type { z } from "zod";
 import { pptxColor } from "@/slides/color";
+import { barGeometry, columnGeometry, lineGeometry, pieGeometry } from "@/slides/chartGeometry";
 import { baselineOffset, exactSpacingBaseline } from "@/slides/measure";
 import type { ChartSchema, DeckContent, StyleFamily } from "@/slides/schema";
 import { CANVAS, STYLE_FAMILIES, TYPE } from "@/slides/tokens";
@@ -93,6 +94,12 @@ export function numberFormat(values: number[], unit?: string): string {
   return `${pos};-${pos};`;
 }
 
+/** A plot-area rectangle in chart-box px as PowerPoint's 0–1 fractions. */
+function plotLayout(c: ChartShape, x: number, y: number, w: number, h: number) {
+  const f = (v: number, total: number) => Number(Math.min(1, Math.max(0, v / total)).toFixed(4));
+  return { x: f(x, c.w), y: f(y, c.h), w: f(w, c.w), h: f(h, c.h) };
+}
+
 function addChart(pptx: PptxGenJS, slide: PptxGenJS.Slide, c: ChartShape, family: StyleFamily) {
   const chart: z.infer<typeof ChartSchema> = c.chart;
   const s = STYLE_FAMILIES[family];
@@ -125,7 +132,9 @@ function addChart(pptx: PptxGenJS, slide: PptxGenJS.Slide, c: ChartShape, family
       [{ name: chart.series[0].name, labels: chart.categories, values: chart.series[0].values }],
       {
         ...common,
-        holeSize: 58,
+        holeSize: Math.round(pieGeometry(chart, c.w, c.h).holeShare * 100),
+        // Same donut size and position as the editor (left, vertically centred).
+        layout: plotLayout(c, 0, (c.h - pieGeometry(chart, c.w, c.h).d) / 2, pieGeometry(chart, c.w, c.h).d, pieGeometry(chart, c.w, c.h).d),
         chartColors: chart.categories.map((_, i) => colorOf({ chart: i }, family)),
         showLegend: true,
         legendPos: "r",
@@ -151,6 +160,15 @@ function addChart(pptx: PptxGenJS, slide: PptxGenJS.Slide, c: ChartShape, family
         showLegend: chart.series.length > 1,
         legendPos: "t",
         valAxisLabelFormatCode: formatCode,
+        ...(() => {
+          const g = lineGeometry(chart, c.w, c.h);
+          return {
+            layout: plotLayout(c, g.axisW, g.plotTop, g.plotW, g.plotH),
+            valAxisMinVal: g.scale.min,
+            valAxisMaxVal: g.scale.max,
+            valAxisMajorUnit: g.scale.step,
+          };
+        })(),
         valGridLine: { color: text("muted"), size: 0.5, style: "solid" },
         catGridLine: { style: "none" },
       },
@@ -183,12 +201,36 @@ function addChart(pptx: PptxGenJS, slide: PptxGenJS.Slide, c: ChartShape, family
     data = chart.series.map((x) => ({ name: x.name, labels, values: order(x.values) }));
     colors = chart.series.map((_, i) => colorOf({ chart: i }, family));
   }
+  // Plot area, axis range and bar spacing from the editor's chart geometry.
+  const k = overlaid ? 1 : chart.series.length;
+  let geometry;
+  if (horizontal) {
+    const g = barGeometry(chart, c.w, c.h);
+    const n = chart.categories.length;
+    geometry = {
+      layout: plotLayout(c, g.plotX, g.top0, g.plotW, g.rowH * n),
+      scale: g.scale,
+      // PowerPoint's gap is relative to one bar's thickness.
+      gapPct: ((g.rowH - g.barH * k) / g.barH) * 100,
+    };
+  } else {
+    const g = columnGeometry(chart, c.w, c.h);
+    geometry = {
+      layout: plotLayout(c, 0, g.plotTop, c.w, g.plotH),
+      scale: g.scale,
+      gapPct: ((g.groupW - g.innerW) / (g.innerW / k)) * 100,
+    };
+  }
   slide.addChart(pptx.ChartType.bar, data, {
     ...common,
     barDir: horizontal ? "bar" : "col",
     barGrouping: "clustered",
     barOverlapPct: overlaid ? 100 : 0,
-    barGapWidthPct: 40,
+    barGapWidthPct: Math.round(Math.min(500, Math.max(0, geometry.gapPct))),
+    layout: geometry.layout,
+    valAxisMinVal: geometry.scale.min,
+    valAxisMaxVal: geometry.scale.max,
+    valAxisMajorUnit: geometry.scale.step,
     chartColors: colors,
     showValue: true,
     dataLabelPosition: "outEnd",

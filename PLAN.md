@@ -378,7 +378,8 @@ Estimates assume one developer at ~20 hours/week. Expect real time to be 1.5–2
 - [x] PDF export (`src/export/pdf.ts`: Chromium prints `/print/[deckId]` via a signed 10-minute link, vector text + embedded fonts, lining numerals kept; `/print/sample/[slug]` for tests)
 - [x] Upload to R2 + download links; `exports` table (`src/lib/storage.ts`: R2 with 5-minute signed links, local `.exports/` in dev; export-deck job; Export panel on the deck page; files deleted with deck/account)
 - [ ] Create the R2 bucket and keys, set R2_* on the web app and worker (needs your Cloudflare account)
-- [ ] Fidelity test with LibreOffice in CI
+- [x] Fidelity test with LibreOffice in CI (`npm run test:fidelity`: 60 slides, PPTX → LibreOffice → PNG vs editor snapshots, max 2.5% differing pixels; worst today 2.07%; `.github/workflows/ci.yml`)
+- [ ] Add Clerk keys as GitHub repository secrets so the visual/PDF CI job runs
 - **Done when:** exports open cleanly in PowerPoint and Google Slides (via import), and the fidelity test passes for all sample decks.
 
 ### Phase 4: Editor (weeks 8–10)

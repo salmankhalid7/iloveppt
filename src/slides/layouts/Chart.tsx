@@ -1,5 +1,6 @@
 import type { CSSProperties } from "react";
-import { donutPath, formatValue, niceScale, normalise, pieSlices } from "../chartMath";
+import { barGeometry, columnGeometry, lineGeometry, pieGeometry } from "../chartGeometry";
+import { donutPath, formatValue, normalise, pieSlices } from "../chartMath";
 import type { ChartSchema } from "../schema";
 import { colorVar, typeStyle } from "../text";
 import { lineHeightPx, space } from "../tokens";
@@ -57,22 +58,12 @@ function Legend({ chart }: { chart: ChartData }) {
   );
 }
 
-const legendHeight = (chart: ChartData) => (chart.series.length > 1 ? CAPTION + space(3) : 0);
-const allValues = (chart: ChartData) => chart.series.flatMap((s) => s.values);
 
 function ColumnChart({ chart, width, height }: Props) {
-  const n = chart.categories.length;
   const k = chart.series.length;
-  const scale = niceScale(allValues(chart));
-  const showValues = k * n <= 12;
-  const plotTop = legendHeight(chart) + (showValues ? CAPTION + space(1) : 0);
-  const labelArea = 2 * CAPTION + space(2);
-  const plotH = height - plotTop - labelArea;
+  const { scale, showValues, plotTop, plotH, groupW, innerW, barW } = columnGeometry(chart, width, height);
   const y = (v: number) => plotTop + (1 - normalise(v, scale)) * plotH;
   const zeroY = y(0);
-  const groupW = width / n;
-  const innerW = Math.min(groupW * 0.72, groupW - space(2));
-  const barW = innerW / k;
 
   return (
     <>
@@ -132,14 +123,7 @@ function ColumnChart({ chart, width, height }: Props) {
 function BarChart({ chart, width, height }: Props) {
   const n = chart.categories.length;
   const k = chart.series.length;
-  const scale = niceScale(allValues(chart));
-  const top0 = legendHeight(chart);
-  const labelW = Math.round((width * 0.28) / space(1)) * space(1);
-  const valueW = space(16);
-  const plotX = labelW + space(3);
-  const plotW = width - plotX - valueW;
-  const rowH = Math.min(space(12), (height - top0) / n);
-  const barH = Math.max(space(1), (rowH * 0.62) / k);
+  const { scale, top0, labelW, valueW, plotX, plotW, rowH, barH } = barGeometry(chart, width, height);
   const x = (v: number) => plotX + normalise(v, scale) * plotW;
   const zeroX = x(0);
 
@@ -205,13 +189,7 @@ function BarChart({ chart, width, height }: Props) {
 
 function LineChart({ chart, width, height }: Props) {
   const n = chart.categories.length;
-  const scale = niceScale(allValues(chart));
-  const axisW = space(12);
-  const endPad = space(14);
-  const plotTop = legendHeight(chart) + CAPTION / 2;
-  const labelArea = 2 * CAPTION + space(2);
-  const plotH = height - plotTop - labelArea;
-  const plotW = width - axisW - endPad;
+  const { scale, axisW, plotTop, plotH, plotW } = lineGeometry(chart, width, height);
   const x = (i: number) => axisW + (n === 1 ? plotW / 2 : (i * plotW) / (n - 1));
   const y = (v: number) => plotTop + (1 - normalise(v, scale)) * plotH;
   // Category label box: never wider than twice the axis gutter, so the first
@@ -307,10 +285,9 @@ function LineChart({ chart, width, height }: Props) {
 function PieChart({ chart, width, height }: Props) {
   const values = chart.series[0].values;
   const slices = pieSlices(values);
-  const d = Math.min(height * 0.86, width * 0.5);
+  const { d, holeShare, legendX } = pieGeometry(chart, width, height);
   const r = d / 2;
-  const inner = r * 0.58;
-  const legendX = d + space(8);
+  const inner = r * holeShare;
   const highlighted = chart.highlight !== undefined ? slices[chart.highlight] : undefined;
   const rowGap = space(3);
   const rowH = lineHeightPx("body") + CAPTION;

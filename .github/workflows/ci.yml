@@ -1,0 +1,83 @@
+name: CI
+
+# PLAN.md §12: unit, visual and export tests on every push.
+on:
+  push:
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    name: Typecheck, lint, unit tests
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      # Route types (PageProps etc.) are generated, not committed.
+      - run: npx next typegen
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm test
+
+  fidelity:
+    name: PPTX export fidelity (LibreOffice)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - name: Install LibreOffice and poppler
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libreoffice-impress poppler-utils fonts-dejavu-core
+      - run: npm ci
+      - run: FIDELITY_REPORT=1 npx vitest run --config vitest.fidelity.config.mts --silent=false
+      - name: Upload renders and diffs
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: fidelity-results
+          path: test-results/fidelity
+          retention-days: 7
+
+  visual:
+    name: Visual + PDF tests (Playwright)
+    runs-on: ubuntu-24.04
+    # Building the app needs Clerk keys. Add NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY
+    # and CLERK_SECRET_KEY as repository secrets to enable this job.
+    env:
+      NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: ${{ secrets.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY }}
+      CLERK_SECRET_KEY: ${{ secrets.CLERK_SECRET_KEY }}
+      HAS_KEYS: ${{ secrets.CLERK_SECRET_KEY != '' }}
+    steps:
+      - if: env.HAS_KEYS != 'true'
+        run: echo "::notice::Visual tests skipped - add Clerk keys as repository secrets to enable them."
+      - if: env.HAS_KEYS == 'true'
+        uses: actions/checkout@v4
+      - if: env.HAS_KEYS == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - if: env.HAS_KEYS == 'true'
+        run: npm ci
+      - if: env.HAS_KEYS == 'true'
+        run: npx playwright install --with-deps chromium
+      - if: env.HAS_KEYS == 'true'
+        run: npm run test:visual
+      - name: Upload Playwright results
+        if: failure() && env.HAS_KEYS == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-results
+          path: test-results
+          retention-days: 7
