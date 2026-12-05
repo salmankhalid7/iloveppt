@@ -1,7 +1,8 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { applyField, getField, limitFor, meter, pathKey, type FieldPath } from "@/editor/fields";
+import { Autosaver, type AutosaveState } from "@/editor/autosave";
 import { emptyHistory, push, redo as redoStep, undo as undoStep } from "@/editor/history";
 import { isLocked, isSlideLocked, toggleFieldLock, toggleSlideLock } from "@/editor/locks";
 import { deleteSlide, duplicateSlide, moveSlide, selectionAfterDelete } from "@/editor/ops";
@@ -18,11 +19,10 @@ import { VersionHistory } from "./VersionHistory";
 import { SlideSidebar } from "./SlideSidebar";
 import { SourcesPanel } from "./SourcesPanel";
 
-type SaveState = "saved" | "saving" | "error" | "conflict";
-
-const SAVE_LABEL: Record<SaveState, string> = {
+const SAVE_LABEL: Record<AutosaveState, string> = {
   saved: "All changes saved",
   saving: "Saving…",
+  retrying: "Can't reach the server. Retrying…",
   error: "Couldn't save the last change",
   conflict: "Changed elsewhere",
 };
@@ -64,15 +64,22 @@ export function DeckEditor({
 }) {
   const [slides, setSlides] = useState(initialSlides);
   const [selectedId, setSelectedId] = useState(initialSlides[0]?.id ?? "");
-  const [save, setSave] = useState<SaveState>("saved");
+  const [save, setSave] = useState<AutosaveState>("saved");
   const [history, setHistory] = useState(emptyHistory);
   // Shown after a change worth a visible "Undo" (deleting a slide, restoring a version).
   const [notice, setNotice] = useState<string | null>(null);
   const [showHistory, setShowHistory] = useState(false);
-  const version = useRef(initialVersion);
-  const queue = useRef(Promise.resolve());
-  const blocked = useRef(false);
   const [review, setReview] = useState(initialReview);
+  // Saves every change in order, collapsing changes made during a save, retrying when offline.
+  const [saver] = useState(
+    () =>
+      new Autosaver({
+        version: initialVersion,
+        save: (next: Slide[], version: string, snapshot?: "ai_edit" | "restore") => saveSlides({ deckId, slides: next, version, snapshot }),
+        onState: setSave,
+        onSaved: (r) => setReview((old) => ({ overflow: r.review.overflow, checks: r.review.checks ?? old.checks })),
+      }),
+  );
   const [fallbackIds, setFallbackIds] = useState(() => new Set(fallbacks));
   // The field being typed in, for the live counter.
   const [active, setActive] = useState<{ path: FieldPath; text: string } | null>(null);
@@ -95,29 +102,21 @@ export function DeckEditor({
     [fallbackIds, review],
   );
 
-  const persist = useCallback(
-    (next: Slide[], snapshot?: "ai_edit" | "restore") => {
-      // Saves run one at a time, in order, each with the version the last one returned.
-      queue.current = queue.current.then(async () => {
-        if (blocked.current) return;
-        setSave("saving");
-        try {
-          const r = await saveSlides({ deckId, slides: next, version: version.current, snapshot });
-          if (r.ok) {
-            version.current = r.updatedAt;
-            setReview((old) => ({ overflow: r.review.overflow, checks: r.review.checks ?? old.checks }));
-            setSave("saved");
-          } else {
-            if (r.reason === "conflict") blocked.current = true;
-            setSave(r.reason === "conflict" ? "conflict" : "error");
-          }
-        } catch {
-          setSave("error");
-        }
-      });
-    },
-    [deckId],
-  );
+  const persist = (next: Slide[], snapshot?: "ai_edit" | "restore") => saver.queue(next, snapshot);
+
+  // Warn before leaving with changes the server doesn't have; retry as soon as the browser is back online.
+  useEffect(() => {
+    const beforeUnload = (e: BeforeUnloadEvent) => {
+      if (saver.unsaved) e.preventDefault();
+    };
+    const online = () => saver.retryNow();
+    window.addEventListener("beforeunload", beforeUnload);
+    window.addEventListener("online", online);
+    return () => {
+      window.removeEventListener("beforeunload", beforeUnload);
+      window.removeEventListener("online", online);
+    };
+  }, [saver]);
 
   const discardUnsaved = () => {
     setActive(null);
@@ -131,7 +130,7 @@ export function DeckEditor({
     next: Slide[],
     opts: { select?: string; label?: string; notice?: boolean; snapshot?: "ai_edit" | "restore" } = {},
   ) => {
-    if (blocked.current || next === slides) return;
+    if (saver.blocked || next === slides) return;
     const label = opts.label ?? "Edit";
     setHistory((h) => push(h, { slides, selectedId, label }));
     setNotice(opts.notice ? label : null);
@@ -141,7 +140,7 @@ export function DeckEditor({
   };
 
   const travel = (dir: "undo" | "redo") => {
-    if (blocked.current) return;
+    if (saver.blocked) return;
     const step = (dir === "undo" ? undoStep : redoStep)(history, { slides, selectedId });
     if (!step) return;
     discardUnsaved();
@@ -203,7 +202,8 @@ export function DeckEditor({
     },
   };
 
-  const conflict = save === "conflict";
+  // A conflict or a rejected save stops editing until the page is reloaded.
+  const conflict = save === "conflict" || save === "error";
 
   const edit: EditHandle | undefined =
     selected && !conflict
@@ -246,7 +246,11 @@ export function DeckEditor({
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3 text-sm">
-        <span role="status" aria-live="polite" className={save === "error" || conflict ? "text-red-700 dark:text-red-300" : "text-zinc-500"}>
+        <span
+          role="status"
+          aria-live="polite"
+          className={conflict ? "text-red-700 dark:text-red-300" : save === "retrying" ? "text-amber-700 dark:text-amber-300" : "text-zinc-500"}
+        >
           {SAVE_LABEL[save]}
         </span>
         {notice && !conflict && (
@@ -297,7 +301,9 @@ export function DeckEditor({
 
       {conflict && (
         <p role="alert" className="flex flex-wrap items-center gap-3 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-900 dark:bg-red-950 dark:text-red-200">
-          This deck was changed somewhere else (another tab?). Your last change wasn&apos;t saved.
+          {save === "conflict"
+            ? "This deck was changed somewhere else (another tab?). Your last change wasn't saved."
+            : "Your last change couldn't be saved."}
           <button type="button" onClick={() => window.location.reload()} className="font-medium underline underline-offset-4">
             Reload the latest version
           </button>

@@ -389,7 +389,7 @@ Estimates assume one developer at ~20 hours/week. Expect real time to be 1.5–2
 - [x] Scoped AI edit with diff (Accept/Reject) (`src/ai/scopedEdit.ts`, prompt `scoped-edit-v1`: a field, a slide or the deck; only unlocked fields are editable; limits and "no new numbers" enforced with one retry; word diff with per-change accept; snapshot before applying; 60 edits/hour per user)
 - [x] Lock elements (`src/editor/locks.ts`: lock a field or the whole slide against AI changes; stored as `locked` path keys on the slide; locks follow bullets and layout changes)
 - [x] Undo/redo + version history from `deck_versions` (`src/editor/history.ts`, Ctrl+Z / Ctrl+Shift+Z; versions as generated, before AI edits and restores, and a checkpoint every 10 minutes; 50 kept per deck; `src/lib/versionStore.ts`)
-- [ ] Autosave
+- [x] Autosave (`src/editor/autosave.ts`: every change saved in order with a version check; changes during a save collapse into one; offline retries with backoff and on reconnect; warns before leaving with unsaved changes)
 - **Done when:** you can finish a client deck from the service track entirely in the editor.
 
 ### Phase 5: Quality and branding (weeks 10–12)
