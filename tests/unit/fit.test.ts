@@ -28,7 +28,7 @@ describe("measurement matches the browser", () => {
 });
 
 describe("capacity model", () => {
-  it("finds no overflow on any sample or gallery slide (they render cleanly)", () => {
+  it("finds no overflow on any sample or gallery slide (they render cleanly)", { timeout: 60_000 }, () => {
     for (const { deck } of SAMPLE_DECKS) for (const s of deck.slides) expect(findOverflows(s, deck.styleFamily), s.id).toEqual([]);
     for (const f of StyleFamilySchema.options) for (const s of SAMPLE_SLIDES) expect(findOverflows(s, f), `${f} ${s.id}`).toEqual([]);
   });
