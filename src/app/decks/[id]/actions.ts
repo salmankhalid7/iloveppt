@@ -8,6 +8,8 @@ import { EXPORT_FORMATS, runExportJob } from "@/jobs/exportJob";
 import { enqueueExport, workerEnabled } from "@/jobs/queue";
 import { deleteOwnedDeck } from "@/lib/decks";
 import { proposeOwnedEdit, type ProposeResult } from "@/lib/aiEdit";
+import { setOwnedDeckBrandKit } from "@/lib/brandKits";
+import { refresh } from "next/cache";
 import { saveOwnedSlides, type SaveResult } from "@/lib/deckEdit";
 import { ExportError, requestExport } from "@/lib/exports";
 import { getOwnedVersionSlides, listOwnedVersions, type VersionSummary } from "@/lib/versions";
@@ -80,4 +82,12 @@ export async function startExport(input: { deckId: string; format: string }): Pr
     after(() => runExportJob(job, exportJobDeps()));
   }
   return { exportId: created.exportId };
+}
+
+/** Apply one of the user's brand kits to a deck (null: none). */
+export async function setDeckBrand(input: { deckId: string; kitId: string | null }): Promise<{ ok: true } | { ok: false; error: string }> {
+  const r = await setOwnedDeckBrandKit(String(input.deckId), input.kitId === null ? null : String(input.kitId));
+  if ("error" in r) return { ok: false, error: r.error };
+  refresh();
+  return { ok: true };
 }

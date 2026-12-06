@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { splitSentences } from "@/ai/sentences";
 import { ConfirmDeleteButton } from "@/components/ConfirmDeleteButton";
 import { getOwnedDeck } from "@/lib/auth";
+import { brandFromKit, getOwnedBrandKit, listOwnedBrandKits } from "@/lib/brandKits";
 import { reviewSlides } from "@/lib/deckReview";
 import { effectiveStatus } from "@/lib/generation";
 import { getOwnedSourceDoc } from "@/lib/sources";
@@ -11,6 +12,7 @@ import { STYLE_FAMILIES } from "@/slides/tokens";
 import { deleteDeckAndLeave } from "./actions";
 import { latestOwnedExports } from "@/lib/exports";
 import { ExportPanel } from "./ExportPanel";
+import { BrandPicker } from "./BrandPicker";
 import { DeckEditor } from "./DeckEditor";
 import { GenerationProgress } from "./GenerationProgress";
 
@@ -72,7 +74,10 @@ async function DeckContent({ params }: { params: Promise<{ id: string }> }) {
   const sentences = source ? splitSentences(source.text) : null;
   // Fit and numbers are checked fresh against the current text, not taken
   // from the generation report (the user may have edited since).
-  const review = reviewSlides(deck.slides, deck.styleFamily, sentences);
+  const [kits, kit] = await Promise.all([listOwnedBrandKits(), deck.brandKitId ? getOwnedBrandKit(deck.brandKitId) : null]);
+  const brand = kit ? await brandFromKit(kit, "web") : undefined;
+  const look = brand ? { family: deck.styleFamily, brand } : deck.styleFamily;
+  const review = reviewSlides(deck.slides, look, sentences);
   const report = status.generation?.report;
   const fallbacks = (report?.fallbacks ?? []).map((i) => deck.slides[i]?.id).filter((id): id is string => Boolean(id));
   const needsLook =
@@ -90,6 +95,7 @@ async function DeckContent({ params }: { params: Promise<{ id: string }> }) {
             {report ? ` · generated in ${report.seconds}s` : ""}
           </p>
         </div>
+        <BrandPicker deckId={deck.id} kits={kits.map((k) => ({ id: k.id, name: k.name }))} current={kit?.id ?? null} />
       </header>
       <ExportPanel
         deckId={deck.id}
@@ -108,7 +114,7 @@ async function DeckContent({ params }: { params: Promise<{ id: string }> }) {
       )}
       <DeckEditor
         deckId={deck.id}
-        family={deck.styleFamily}
+        family={look}
         initialSlides={deck.slides}
         initialVersion={deck.updatedAt.toISOString()}
         fallbacks={fallbacks}

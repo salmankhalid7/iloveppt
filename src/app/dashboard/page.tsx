@@ -25,6 +25,9 @@ export default function DashboardPage() {
           <Link href="/sources" className="text-zinc-600 hover:underline dark:text-zinc-300">
             Source documents
           </Link>
+          <Link href="/brand-kits" className="text-zinc-600 hover:underline dark:text-zinc-300">
+            Brand kits
+          </Link>
           <UserButton />
         </nav>
       </header>

@@ -1,8 +1,8 @@
 import type { z } from "zod";
 import { styleFor, wrap, type TextStyle } from "@/slides/measure";
-import type { ChartSchema, StyleFamily } from "@/slides/schema";
+import type { ChartSchema } from "@/slides/schema";
 import { keepHyphens } from "@/slides/text";
-import { CONTENT, TYPE, type ColorRole, type TypeRole } from "@/slides/tokens";
+import { CONTENT, TYPE, type ColorRole, type Look, type TypeRole } from "@/slides/tokens";
 
 /**
  * A slide as positioned boxes in canvas px (1920×1080), produced by the layout
@@ -51,7 +51,17 @@ export interface ChartShape {
   chart: z.infer<typeof ChartSchema>;
 }
 
-export type Shape = TextShape | RectShape | ChartShape;
+export interface ImageShape {
+  kind: "image";
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  /** A data: URI (exports embed the bytes; no network access while writing). */
+  data: string;
+}
+
+export type Shape = TextShape | RectShape | ChartShape | ImageShape;
 
 export interface Scene {
   background: Paint;
@@ -69,7 +79,7 @@ export function textHeight(text: string, style: TextStyle, width: number, lineHe
 
 /** A text box sized to its content (top-aligned, zero insets). */
 export function textBox(
-  family: StyleFamily,
+  family: Look,
   role: TypeRole,
   text: string,
   x: number,

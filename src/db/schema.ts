@@ -1,7 +1,7 @@
-import { index, integer, jsonb, numeric, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import { index, integer, jsonb, numeric, pgTable, text, timestamp, uuid, type AnyPgColumn } from "drizzle-orm/pg-core";
 
 // Tables are added in the phase that needs them (PLAN.md §5). Still to come:
-// brand_kits, templates, subscriptions.
+// templates, subscriptions.
 
 export const users = pgTable("users", {
   // Clerk user ID, e.g. "user_2abc..."
@@ -20,8 +20,8 @@ export const decks = pgTable(
       .references(() => users.id, { onDelete: "cascade" }),
     title: text("title").notNull().default("Untitled deck"),
     styleFamily: text("style_family").notNull().default("consulting"),
-    // FK to brand_kits / source_docs is added when those tables exist (Phases 2 and 5).
-    brandKitId: uuid("brand_kit_id"),
+    // The brand applied on top of the style family (null: none). Kits are owned by the same user.
+    brandKitId: uuid("brand_kit_id").references((): AnyPgColumn => brandKits.id, { onDelete: "set null" }),
     sourceDocId: uuid("source_doc_id"),
     // Always validate with DeckSchema.parse() (src/slides/schema.ts, Phase 1) on read and write.
     slides: jsonb("slides").notNull().default([]),
@@ -36,6 +36,36 @@ export const decks = pgTable(
       .$onUpdate(() => new Date()),
   },
   (t) => [index("decks_user_id_idx").on(t.userId, t.updatedAt)],
+);
+
+/**
+ * A user's brand (PLAN.md §5 brand_kits): colours and heading font applied on
+ * top of a deck's style family, and a logo kept in storage under logoKey.
+ */
+export const brandKits = pgTable(
+  "brand_kits",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    /** "#RRGGBB" or null to keep the family's colour. */
+    primary: text("primary_color"),
+    accent: text("accent_color"),
+    /** A key of HEADING_FONTS, or null to keep the family's font. */
+    headingFont: text("heading_font"),
+    logoKey: text("logo_key"),
+    logoType: text("logo_type"),
+    logoWidth: integer("logo_width"),
+    logoHeight: integer("logo_height"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .notNull()
+      .defaultNow()
+      .$onUpdate(() => new Date()),
+  },
+  (t) => [index("brand_kits_user_idx").on(t.userId)],
 );
 
 /**
@@ -151,3 +181,4 @@ export type UsageEvent = typeof usageEvents.$inferInsert;
 export type SourceDoc = typeof sourceDocs.$inferSelect;
 export type ExportRow = typeof exportsTable.$inferSelect;
 export type DeckVersionRow = typeof deckVersions.$inferSelect;
+export type BrandKitRow = typeof brandKits.$inferSelect;

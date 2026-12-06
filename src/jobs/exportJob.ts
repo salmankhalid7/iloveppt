@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { DeckContent } from "@/slides/schema";
+import type { RenderDeck } from "@/lib/renderDeck";
 
 export const EXPORT_FORMATS = ["pptx", "pdf"] as const;
 export type ExportFormat = (typeof EXPORT_FORMATS)[number];
@@ -23,8 +23,8 @@ export function exportKey(job: Pick<ExportJob, "userId" | "deckId" | "exportId" 
 }
 
 export interface ExportJobDeps {
-  loadDeck(userId: string, deckId: string): Promise<DeckContent | null>;
-  buildPptx(deck: DeckContent): Promise<Buffer>;
+  loadDeck(userId: string, deckId: string): Promise<RenderDeck | null>;
+  buildPptx(deck: RenderDeck): Promise<Buffer>;
   buildPdf(job: { deckId: string; userId: string }): Promise<Buffer>;
   put(key: string, body: Buffer, contentType: string): Promise<void>;
   update(userId: string, exportId: string, patch: { status: "running" | "done" | "failed"; storageKey?: string; sizeBytes?: number; error?: string }): Promise<void>;

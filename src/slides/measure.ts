@@ -1,7 +1,6 @@
 import path from "node:path";
 import * as fontkit from "fontkit";
-import { STYLE_FAMILIES, TYPE, type TypeRole } from "./tokens";
-import type { StyleFamily } from "./schema";
+import { getStyle, TYPE, type Look, type TypeRole } from "./tokens";
 
 /**
  * Server-side text measurement with the real slide fonts (PLAN.md §6.5).
@@ -54,10 +53,10 @@ export interface TextStyle {
 }
 
 /** The concrete font style a type role renders with in a style family. */
-export function styleFor(role: TypeRole, family: StyleFamily, weightOverride?: number): TextStyle {
+export function styleFor(role: TypeRole, look: Look, weightOverride?: number): TextStyle {
   const t = TYPE[role];
   return {
-    family: STYLE_FAMILIES[family].fonts[t.font].family,
+    family: getStyle(look).fonts[t.font].family,
     weight: weightOverride ?? t.weight,
     size: t.size,
     tracking: t.tracking,

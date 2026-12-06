@@ -7,6 +7,7 @@ import { remapReport } from "@/editor/ops";
 import { splitSentences } from "@/ai/sentences";
 import { getOwnedDeck } from "@/lib/auth";
 import { reviewSlides, type DeckReview } from "@/lib/deckReview";
+import { loadBrandForRender } from "@/lib/brandStore";
 import { getOwnedSourceDoc } from "@/lib/sources";
 import { checkpointIfDue, insertVersion } from "@/lib/versionStore";
 import { SlidesSchema, type Slide } from "@/slides/schema";
@@ -41,7 +42,10 @@ export async function saveOwnedSlides(
 
   const slides = parsed.data;
   const source = deck.sourceDocId ? await getOwnedSourceDoc(deck.sourceDocId) : null;
-  const review = reviewSlides(slides, deck.styleFamily, source ? splitSentences(source.text) : null);
+  // Fit depends on the brand's heading font, so measure with the deck's look.
+  const brand = await loadBrandForRender(deck.userId, deck.brandKitId, "none");
+  const look = brand ? { family: deck.styleFamily, brand } : deck.styleFamily;
+  const review = reviewSlides(slides, look, source ? splitSentences(source.text) : null);
 
   // Keep the generation report's "needs a look" markers on the same slides,
   // with the fit check redone for the new text, and "couldn't write this

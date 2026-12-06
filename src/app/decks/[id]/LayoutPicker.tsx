@@ -2,7 +2,8 @@
 
 import { layoutOptions } from "@/editor/layouts";
 import { ScaledSlide } from "@/slides/ScaledSlide";
-import type { Slide, StyleFamily } from "@/slides/schema";
+import type { Slide } from "@/slides/schema";
+import type { Look } from "@/slides/tokens";
 import { SlideView } from "@/slides/SlideView";
 
 /** Layouts the selected slide can switch to, previewed with its own content. */
@@ -13,7 +14,7 @@ export function LayoutPicker({
   onPick,
 }: {
   slide: Slide;
-  family: StyleFamily;
+  family: Look;
   disabled: boolean;
   onPick(next: Slide): void;
 }) {

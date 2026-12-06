@@ -1,13 +1,13 @@
 import { resolveVariant } from "./layoutSelect";
 import { averageCharWidth, styleFor, wrap, type TextStyle } from "./measure";
-import type { Slide, StyleFamily } from "./schema";
+import type { Slide } from "./schema";
 import { AGENDA_COLS } from "./layouts/AgendaLayout";
 import { MARKET_TEXT } from "./layouts/MarketSizeLayout";
 import { PLAN_PAD, planWidth } from "./layouts/PricingTiersLayout";
 import { PROBLEM_SOLUTION_WIDTH } from "./layouts/ProblemSolutionLayout";
 import { STEP_PAD, stepWidth } from "./layouts/ProcessStepsLayout";
 import { keepHyphens } from "./text";
-import { columns, CONTENT, GRID, space, TYPE, type TypeRole } from "./tokens";
+import { columns, CONTENT, GRID, space, TYPE, type Look, type TypeRole } from "./tokens";
 
 /**
  * Text-fit detection (PLAN.md §6.5): how many lines each text field takes in
@@ -37,7 +37,7 @@ export interface Overflow extends FieldSpec {
 const C = (start: number, span: number) => columns(start, span).width;
 const ACTION_TITLE = { role: "title" as const, width: C(1, 10), maxLines: 2 };
 
-export function fieldsFor(slide: Slide, family: StyleFamily): FieldSpec[] {
+export function fieldsFor(slide: Slide, family: Look): FieldSpec[] {
   const out: FieldSpec[] = [];
   const add = (
     path: (string | number)[],
@@ -188,7 +188,7 @@ export function fieldsFor(slide: Slide, family: StyleFamily): FieldSpec[] {
 }
 
 /** Fields that need more lines than their layout gives them. */
-export function findOverflows(slide: Slide, family: StyleFamily): Overflow[] {
+export function findOverflows(slide: Slide, family: Look): Overflow[] {
   return fieldsFor(slide, family).flatMap((f) => {
     const { lines, wordTooWide } = wrap(f.text, f.style, f.width);
     if (lines.length <= f.maxLines && !wordTooWide) return [];

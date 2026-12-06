@@ -4,6 +4,7 @@ import { eq } from "drizzle-orm";
 import { getDb } from "@/db";
 import { users } from "@/db/schema";
 import { clerkUserPayload, primaryEmail } from "@/lib/clerk-user";
+import { logoKeysFor } from "@/lib/brandStore";
 import { deleteStoredFiles, exportKeysFor } from "@/lib/exportFiles";
 
 // Clerk → users table sync. Register in the Clerk dashboard:
@@ -36,7 +37,7 @@ export async function POST(req: NextRequest) {
       // Decks, sources and exports cascade-delete with the user; exported
       // files live in storage, so remove those too (data is really deleted).
       if (evt.data.id) {
-        const files = await exportKeysFor(evt.data.id);
+        const files = [...(await exportKeysFor(evt.data.id)), ...(await logoKeysFor(evt.data.id))];
         await db.delete(users).where(eq(users.id, evt.data.id));
         await deleteStoredFiles(files);
       }

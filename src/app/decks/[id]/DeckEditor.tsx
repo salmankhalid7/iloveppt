@@ -9,7 +9,8 @@ import { deleteSlide, duplicateSlide, moveSlide, selectionAfterDelete } from "@/
 import type { DeckReview, FitNote } from "@/lib/deckReview";
 import type { EditHandle } from "@/slides/editing/types";
 import { ScaledSlide } from "@/slides/ScaledSlide";
-import { LIMITS, SLIDE_TYPES, type Slide, type StyleFamily } from "@/slides/schema";
+import { LIMITS, SLIDE_TYPES, type Slide } from "@/slides/schema";
+import type { Look } from "@/slides/tokens";
 import { SlideView } from "@/slides/SlideView";
 import { additionsFor, insertSlide, newSlide, removalsFor, removeItem } from "@/editor/additions";
 import { applyChanges } from "@/editor/aiChanges";
@@ -57,7 +58,7 @@ export function DeckEditor({
   initialReview,
 }: {
   deckId: string;
-  family: StyleFamily;
+  family: Look;
   initialSlides: Slide[];
   initialVersion: string;
   /** Slide ids the generator couldn't fully write. */

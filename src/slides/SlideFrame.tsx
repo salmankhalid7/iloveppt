@@ -1,8 +1,8 @@
 import "./fonts";
 import type { ReactNode } from "react";
-import type { SlideType, StyleFamily } from "./schema";
+import type { SlideType } from "./schema";
 import { colorVar } from "./text";
-import { CANVAS, styleVars } from "./tokens";
+import { brandOf, CANVAS, familyOf, logoBox, LOGO_SLIDES, styleVars, type Look } from "./tokens";
 
 /**
  * The fixed 1920×1080 slide surface. Sets the family's CSS variables so
@@ -14,7 +14,7 @@ export function SlideFrame({
   slideType,
   children,
 }: {
-  family: StyleFamily;
+  family: Look;
   slideId?: string;
   slideType?: SlideType;
   children: ReactNode;
@@ -23,7 +23,7 @@ export function SlideFrame({
     <div
       data-slide-id={slideId}
       data-slide-type={slideType}
-      data-style-family={family}
+      data-style-family={familyOf(family)}
       style={{
         ...styleVars(family),
         position: "relative",
@@ -39,6 +39,16 @@ export function SlideFrame({
       }}
     >
       {children}
+      <BrandLogoMark look={family} slideType={slideType} />
     </div>
   );
+}
+
+/** The brand's logo, top right, on the title and closing slides. */
+function BrandLogoMark({ look, slideType }: { look: Look; slideType?: SlideType }) {
+  const logo = brandOf(look)?.logo;
+  if (!logo || !slideType || !LOGO_SLIDES.includes(slideType)) return null;
+  const box = logoBox(logo);
+  // eslint-disable-next-line @next/next/no-img-element -- fixed-size slide canvas, not a responsive page image
+  return <img src={logo.url} alt="" style={{ position: "absolute", left: box.x, top: box.y, width: box.w, height: box.h, objectFit: "contain" }} />;
 }

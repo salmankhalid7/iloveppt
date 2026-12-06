@@ -3,7 +3,8 @@
 import { useEffect, useState } from "react";
 import type { VersionReason, VersionSummary } from "@/lib/versionStore";
 import { ScaledSlide } from "@/slides/ScaledSlide";
-import type { Slide, StyleFamily } from "@/slides/schema";
+import type { Slide } from "@/slides/schema";
+import type { Look } from "@/slides/tokens";
 import { SlideView } from "@/slides/SlideView";
 import { getVersion, listVersions } from "./actions";
 
@@ -26,7 +27,7 @@ export function VersionHistory({
   onClose,
 }: {
   deckId: string;
-  family: StyleFamily;
+  family: Look;
   disabled: boolean;
   onRestore(slides: Slide[], when: string): void;
   onClose(): void;

@@ -3,8 +3,8 @@ import type { z } from "zod";
 import { pptxColor } from "@/slides/color";
 import { barGeometry, columnGeometry, lineGeometry, pieGeometry } from "@/slides/chartGeometry";
 import { baselineOffset, exactSpacingBaseline } from "@/slides/measure";
-import type { ChartSchema, DeckContent, StyleFamily } from "@/slides/schema";
-import { CANVAS, STYLE_FAMILIES, TYPE } from "@/slides/tokens";
+import type { ChartSchema, DeckContent } from "@/slides/schema";
+import { CANVAS, getStyle, TYPE, type Brand, type Look } from "@/slides/tokens";
 import { sceneFor } from "./layouts";
 import type { ChartShape, Paint, RectShape, Scene, TextShape } from "./scene";
 
@@ -18,8 +18,8 @@ const PT_PER_PX = 0.5;
 const inch = (px: number) => Number((px * IN_PER_PX).toFixed(4));
 const pt = (px: number) => Number((px * PT_PER_PX).toFixed(2));
 
-function colorOf(paint: Paint, family: StyleFamily): string {
-  const s = STYLE_FAMILIES[family];
+function colorOf(paint: Paint, family: Look): string {
+  const s = getStyle(family);
   return pptxColor(typeof paint === "string" ? s.colors[paint] : s.chart[paint.chart % s.chart.length]);
 }
 
@@ -34,7 +34,7 @@ export function fontFace(family: string, weight: number): { face: string; bold: 
   return { face: family, bold: false };
 }
 
-function addText(slide: PptxGenJS.Slide, t: TextShape, family: StyleFamily) {
+function addText(slide: PptxGenJS.Slide, t: TextShape, family: Look) {
   const { face, bold } = fontFace(t.style.family, t.style.weight);
   const n = t.paragraphs.length;
   const runs = t.paragraphs.map((p, i) => ({
@@ -68,7 +68,7 @@ function addText(slide: PptxGenJS.Slide, t: TextShape, family: StyleFamily) {
   });
 }
 
-function addRect(pptx: PptxGenJS, slide: PptxGenJS.Slide, r: RectShape, family: StyleFamily) {
+function addRect(pptx: PptxGenJS, slide: PptxGenJS.Slide, r: RectShape, family: Look) {
   const rounded = r.kind === "rect" && r.radius;
   const shape = r.kind === "ellipse" ? pptx.ShapeType.ellipse : rounded ? pptx.ShapeType.roundRect : pptx.ShapeType.rect;
   slide.addShape(shape, {
@@ -100,9 +100,9 @@ function plotLayout(c: ChartShape, x: number, y: number, w: number, h: number) {
   return { x: f(x, c.w), y: f(y, c.h), w: f(w, c.w), h: f(h, c.h) };
 }
 
-function addChart(pptx: PptxGenJS, slide: PptxGenJS.Slide, c: ChartShape, family: StyleFamily) {
+function addChart(pptx: PptxGenJS, slide: PptxGenJS.Slide, c: ChartShape, family: Look) {
   const chart: z.infer<typeof ChartSchema> = c.chart;
-  const s = STYLE_FAMILIES[family];
+  const s = getStyle(family);
   const body = fontFace(s.fonts.body.family, 400).face;
   const text = (role: "text" | "muted") => pptxColor(s.colors[role]);
   const captionPt = pt(TYPE.caption.size);
@@ -243,25 +243,34 @@ function addChart(pptx: PptxGenJS, slide: PptxGenJS.Slide, c: ChartShape, family
   });
 }
 
-export function addScene(pptx: PptxGenJS, scene: Scene, family: StyleFamily) {
+export function addScene(pptx: PptxGenJS, scene: Scene, family: Look) {
   const slide = pptx.addSlide();
   slide.background = { color: colorOf(scene.background, family) };
   for (const shape of scene.shapes) {
     if (shape.kind === "text") addText(slide, shape, family);
     else if (shape.kind === "chart") addChart(pptx, slide, shape, family);
-    else addRect(pptx, slide, shape, family);
+    else if (shape.kind === "image") {
+      slide.addImage({
+        data: shape.data.replace(/^data:/, ""),
+        x: shape.x * IN_PER_PX,
+        y: shape.y * IN_PER_PX,
+        w: shape.w * IN_PER_PX,
+        h: shape.h * IN_PER_PX,
+      });
+    } else addRect(pptx, slide, shape, family);
   }
   if (scene.notes) slide.addNotes(scene.notes);
 }
 
 /** Build the .pptx for a deck. Returns the file bytes. */
-export async function exportDeckToPptx(deck: DeckContent): Promise<Buffer> {
+export async function exportDeckToPptx(deck: DeckContent, brand?: Brand): Promise<Buffer> {
   const pptx = new PptxGenJS();
   pptx.layout = "LAYOUT_WIDE"; // 13.333 × 7.5 in = 16:9
   pptx.title = deck.title;
   pptx.company = "iloveppt";
-  const s = STYLE_FAMILIES[deck.styleFamily];
+  const look: Look = brand ? { family: deck.styleFamily, brand } : deck.styleFamily;
+  const s = getStyle(look);
   pptx.theme = { headFontFace: s.fonts.heading.family, bodyFontFace: s.fonts.body.family };
-  for (const slide of deck.slides) addScene(pptx, sceneFor(slide, deck.styleFamily), deck.styleFamily);
+  for (const slide of deck.slides) addScene(pptx, sceneFor(slide, look), look);
   return (await pptx.write({ outputType: "nodebuffer" })) as Buffer;
 }

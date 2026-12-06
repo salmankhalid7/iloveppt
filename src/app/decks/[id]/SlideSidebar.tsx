@@ -3,7 +3,8 @@
 import { useState, type DragEvent, type KeyboardEvent } from "react";
 import { canDelete, canDuplicate } from "@/editor/ops";
 import { ScaledSlide } from "@/slides/ScaledSlide";
-import type { Slide, StyleFamily } from "@/slides/schema";
+import type { Slide } from "@/slides/schema";
+import type { Look } from "@/slides/tokens";
 import { SlideView } from "@/slides/SlideView";
 
 export interface SidebarActions {
@@ -26,7 +27,7 @@ export function SlideSidebar({
   actions,
 }: {
   slides: Slide[];
-  family: StyleFamily;
+  family: Look;
   selectedId: string;
   attention: Set<string>;
   disabled: boolean;

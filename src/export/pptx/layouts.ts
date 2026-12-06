@@ -6,8 +6,8 @@ import { PROBLEM_SOLUTION_WIDTH } from "@/slides/layouts/ProblemSolutionLayout";
 import { STEP_PAD, stepWidth } from "@/slides/layouts/ProcessStepsLayout";
 import { variantOf } from "@/slides/layoutSelect";
 import { baselineOffset, styleFor } from "@/slides/measure";
-import type { Slide, SlideOfType, StyleFamily } from "@/slides/schema";
-import { CANVAS, columns, CONTENT, GRID, lineHeightPx, space, STYLE_FAMILIES, TYPE } from "@/slides/tokens";
+import type { Slide, SlideOfType } from "@/slides/schema";
+import { brandOf, CANVAS, columns, CONTENT, getStyle, GRID, lineHeightPx, LOGO_SLIDES, logoBox, space, TYPE, type Look } from "@/slides/tokens";
 import { lh, stack, textBox, textHeight, type Block, type Paint, type RectShape, type Scene, type Shape, type TextShape } from "./scene";
 
 /**
@@ -32,16 +32,16 @@ const rect = (x: number, y: number, w: number, h: number, fill: Paint, radius?: 
   radius,
 });
 const fullBleed = (fill: Paint): RectShape => rect(0, 0, CANVAS.width, CANVAS.height, fill);
-const ruleWidth = (f: StyleFamily) => STYLE_FAMILIES[f].ruleWidth;
+const ruleWidth = (f: Look) => getStyle(f).ruleWidth;
 
-function actionTitle(f: StyleFamily, title: string | undefined): Block[] {
+function actionTitle(f: Look, title: string | undefined): Block[] {
   if (!title) return [];
   const t = textBox(f, "title", title, CONTENT.x, 0, C10.width, { hyphens: true, field: "title" });
   return [{ h: t.h, place: (y) => [{ ...t, y }] }];
 }
 
 /** "Source: …" pinned to the bottom (margin-top: auto, padding-top 24). */
-function sourceLine(f: StyleFamily, source: string | undefined): Block[] {
+function sourceLine(f: Look, source: string | undefined): Block[] {
   if (!source) return [];
   const t = textBox(f, "caption", `Source: ${source}`, CONTENT.x, 0, CONTENT.width, { color: "muted", field: "source" });
   return [{ h: space(3) + t.h, autoTop: true, place: (y) => [{ ...t, y: y + space(3) }] }];
@@ -71,7 +71,7 @@ const bar = (x: number, fill: Paint, gapBefore = 0) => piece(rect(x, 0, ACCENT_B
 
 // ---------------------------------------------------------------------------
 
-function title(s: SlideOfType<"title">, f: StyleFamily): Shape[] {
+function title(s: SlideOfType<"title">, f: Look): Shape[] {
   const w = C(1, 9).width;
   const main = group(
     [
@@ -93,7 +93,7 @@ function title(s: SlideOfType<"title">, f: StyleFamily): Shape[] {
   return stack([main, footer]);
 }
 
-function sectionDivider(s: SlideOfType<"section_divider">, f: StyleFamily): Shape[] {
+function sectionDivider(s: SlideOfType<"section_divider">, f: Look): Shape[] {
   const w = C(1, 9).width;
   const body = group(
     [
@@ -106,7 +106,7 @@ function sectionDivider(s: SlideOfType<"section_divider">, f: StyleFamily): Shap
   return [fullBleed("primary"), ...stack([body])];
 }
 
-function statement(s: SlideOfType<"statement">, f: StyleFamily): Shape[] {
+function statement(s: SlideOfType<"statement">, f: Look): Shape[] {
   const emphasis = variantOf(s) === "emphasis";
   const body = group(
     [
@@ -119,7 +119,7 @@ function statement(s: SlideOfType<"statement">, f: StyleFamily): Shape[] {
   return [...(emphasis ? [fullBleed("surface")] : []), ...stack([body, ...sourceLine(f, s.source)])];
 }
 
-function bigStat(s: SlideOfType<"big_stat">, f: StyleFamily): Shape[] {
+function bigStat(s: SlideOfType<"big_stat">, f: Look): Shape[] {
   const points = s.points ?? [];
   const side = variantOf(s) === "side";
   const statW = side ? C(1, 6).width : CONTENT.width;
@@ -173,7 +173,7 @@ function bigStat(s: SlideOfType<"big_stat">, f: StyleFamily): Shape[] {
   return stack([...actionTitle(f, s.title), row, ...sourceLine(f, s.source)]);
 }
 
-function threePoints(s: SlideOfType<"three_points">, f: StyleFamily): Shape[] {
+function threePoints(s: SlideOfType<"three_points">, f: Look): Shape[] {
   const number = (i: number) => String(i + 1).padStart(2, "0");
   let body: Block;
 
@@ -216,7 +216,7 @@ function threePoints(s: SlideOfType<"three_points">, f: StyleFamily): Shape[] {
 }
 
 /** Bullets as one text box of bulleted paragraphs (one box per idea). */
-function bulletBox(f: StyleFamily, items: string[], x: number, w: number, marker: Paint, field: string): TextShape {
+function bulletBox(f: Look, items: string[], x: number, w: number, marker: Paint, field: string): TextShape {
   const style = styleFor("body", f);
   const line = lh("body");
   const indent = space(1) + space(3); // marker + gap, as in BulletList
@@ -224,7 +224,7 @@ function bulletBox(f: StyleFamily, items: string[], x: number, w: number, marker
   return { kind: "text", x, y: 0, w, h, paragraphs: items, style, lineHeight: line, color: "text", align: "left", bullet: { color: marker }, paraGap: space(3), field };
 }
 
-function twoColumnCompare(s: SlideOfType<"two_column_compare">, f: StyleFamily): Shape[] {
+function twoColumnCompare(s: SlideOfType<"two_column_compare">, f: Look): Shape[] {
   const half = C(1, 6).width;
   const pad = space(6);
   const inner = half - 2 * pad;
@@ -242,7 +242,7 @@ function twoColumnCompare(s: SlideOfType<"two_column_compare">, f: StyleFamily):
     autoBottom: true,
     place: (y) =>
       sides.flatMap((p) => [
-        ...(p.emphasis ? [rect(p.x, y, half, h, "surface", STYLE_FAMILIES[f].radius)] : []),
+        ...(p.emphasis ? [rect(p.x, y, half, h, "surface", getStyle(f).radius)] : []),
         rect(p.x, y, half, space(1), p.emphasis ? "primary" : "rule"),
         { ...p.label, y: y + space(1) + pad },
         { ...p.bullets, y: y + space(1) + pad + p.label.h + space(4) },
@@ -251,7 +251,7 @@ function twoColumnCompare(s: SlideOfType<"two_column_compare">, f: StyleFamily):
   return stack([...actionTitle(f, s.title), row, ...sourceLine(f, s.source)]);
 }
 
-function timeline(s: SlideOfType<"timeline">, f: StyleFamily): Shape[] {
+function timeline(s: SlideOfType<"timeline">, f: Look): Shape[] {
   const n = s.steps.length;
   const w = (CONTENT.width - (n - 1) * GRID.gutter) / n;
   const DOT = space(3);
@@ -288,7 +288,7 @@ function timeline(s: SlideOfType<"timeline">, f: StyleFamily): Shape[] {
 }
 
 
-function chartTakeaway(s: SlideOfType<"chart_takeaway">, f: StyleFamily): Shape[] {
+function chartTakeaway(s: SlideOfType<"chart_takeaway">, f: Look): Shape[] {
   const aside = C(9, 4);
   const take = textBox(f, "heading", s.takeaway, aside.x, 0, aside.width, { field: "takeaway" });
   const asideH = ACCENT_BAR.h + space(4) + take.h;
@@ -306,7 +306,7 @@ function chartTakeaway(s: SlideOfType<"chart_takeaway">, f: StyleFamily): Shape[
   return stack([...actionTitle(f, s.title), row, ...sourceLine(f, s.source)]);
 }
 
-function quote(s: SlideOfType<"quote">, f: StyleFamily): Shape[] {
+function quote(s: SlideOfType<"quote">, f: Look): Shape[] {
   const role = variantOf(s) === "large" ? "display" : "title";
   const markSize = TYPE.stat.size / 2;
   const mark = textBox(f, "display", "“", CONTENT.x, 0, C10.width, { color: "accent", size: markSize, lineHeight: markSize * 0.6 });
@@ -332,7 +332,7 @@ function quote(s: SlideOfType<"quote">, f: StyleFamily): Shape[] {
   return stack([...actionTitle(f, s.title), figure, ...sourceLine(f, s.source)]);
 }
 
-function closingAsk(s: SlideOfType<"closing_ask">, f: StyleFamily): Shape[] {
+function closingAsk(s: SlideOfType<"closing_ask">, f: Look): Shape[] {
   const head = group(
     [bar(CONTENT.x, "accent"), piece(textBox(f, "display", s.title, CONTENT.x, 0, C10.width, { hyphens: true, field: "title" }), space(5))],
     { autoTop: true },
@@ -360,7 +360,7 @@ function closingAsk(s: SlideOfType<"closing_ask">, f: StyleFamily): Shape[] {
   return stack(blocks);
 }
 
-function agenda(s: SlideOfType<"agenda">, f: StyleFamily): Shape[] {
+function agenda(s: SlideOfType<"agenda">, f: Look): Shape[] {
   const number = (i: number) => String(i + 1).padStart(2, "0");
   const rows = s.items.map((item, i) => {
     const parts = [
@@ -386,7 +386,7 @@ function agenda(s: SlideOfType<"agenda">, f: StyleFamily): Shape[] {
   return stack([...actionTitle(f, s.title), group(rows, { autoTop: true, autoBottom: true })]);
 }
 
-function problemSolution(s: SlideOfType<"problem_solution">, f: StyleFamily): Shape[] {
+function problemSolution(s: SlideOfType<"problem_solution">, f: Look): Shape[] {
   const w = PROBLEM_SOLUTION_WIDTH;
   const part = (key: "problem" | "solution", labelColor: Paint, role: "heading" | "title", color: Paint) =>
     group([
@@ -406,7 +406,7 @@ function problemSolution(s: SlideOfType<"problem_solution">, f: StyleFamily): Sh
   return stack([...actionTitle(f, s.title), body, ...sourceLine(f, s.source)]);
 }
 
-function processSteps(s: SlideOfType<"process_steps">, f: StyleFamily): Shape[] {
+function processSteps(s: SlideOfType<"process_steps">, f: Look): Shape[] {
   const w = stepWidth(s.steps.length);
   const inner = w - 2 * STEP_PAD;
   const cards = s.steps.map((step, i) => {
@@ -425,7 +425,7 @@ function processSteps(s: SlideOfType<"process_steps">, f: StyleFamily): Shape[] 
       cards.flatMap((c) => {
         const top = y + STEP_PAD;
         return [
-          rect(c.x, y, w, h, "surface", STYLE_FAMILIES[f].radius),
+          rect(c.x, y, w, h, "surface", getStyle(f).radius),
           { ...c.num, y: top },
           { ...c.heading, y: top + c.num.h + space(3) },
           { ...c.body, y: top + c.num.h + space(3) + c.heading.h + space(3) },
@@ -435,7 +435,7 @@ function processSteps(s: SlideOfType<"process_steps">, f: StyleFamily): Shape[] 
   return stack([...actionTitle(f, s.title), row, ...sourceLine(f, s.source)]);
 }
 
-function marketSize(s: SlideOfType<"market_size">, f: StyleFamily): Shape[] {
+function marketSize(s: SlideOfType<"market_size">, f: Look): Shape[] {
   const outer = MARKET_CIRCLES[0];
   const fills = ["surface", "accent", "primary"] as const;
   const valueColors = ["muted", "accent", "primary"] as const;
@@ -462,7 +462,7 @@ function marketSize(s: SlideOfType<"market_size">, f: StyleFamily): Shape[] {
   return stack([...actionTitle(f, s.title), row, ...sourceLine(f, s.source)]);
 }
 
-function pricingTiers(s: SlideOfType<"pricing_tiers">, f: StyleFamily): Shape[] {
+function pricingTiers(s: SlideOfType<"pricing_tiers">, f: Look): Shape[] {
   const w = planWidth(s.tiers.length);
   const inner = w - 2 * PLAN_PAD;
   const plans = s.tiers.map((tier, i) => {
@@ -484,7 +484,7 @@ function pricingTiers(s: SlideOfType<"pricing_tiers">, f: StyleFamily): Shape[] 
     autoBottom: true,
     place: (y) =>
       plans.flatMap((p) => [
-        ...(p.pick ? [rect(p.x, y, w, h, "surface", STYLE_FAMILIES[f].radius)] : []),
+        ...(p.pick ? [rect(p.x, y, w, h, "surface", getStyle(f).radius)] : []),
         rect(p.x, y, w, space(1), p.pick ? "primary" : "rule"),
         ...p.content.place(y + space(1) + PLAN_PAD),
       ]),
@@ -492,7 +492,7 @@ function pricingTiers(s: SlideOfType<"pricing_tiers">, f: StyleFamily): Shape[] 
   return stack([...actionTitle(f, s.title), row, ...sourceLine(f, s.source)]);
 }
 
-export function sceneFor(slide: Slide, family: StyleFamily): Scene {
+export function sceneFor(slide: Slide, family: Look): Scene {
   const shapes = (() => {
     switch (slide.type) {
       case "title":
@@ -527,5 +527,10 @@ export function sceneFor(slide: Slide, family: StyleFamily): Scene {
         return pricingTiers(slide, family);
     }
   })();
+  // The brand logo, as in SlideFrame. Only embedded when the caller supplied its bytes.
+  const logo = brandOf(family)?.logo;
+  if (logo && LOGO_SLIDES.includes(slide.type) && logo.url.startsWith("data:")) {
+    shapes.push({ kind: "image", ...logoBox(logo), data: logo.url });
+  }
   return { background: "background", shapes, notes: slide.notes };
 }

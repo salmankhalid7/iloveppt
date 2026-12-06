@@ -2,7 +2,8 @@ import "server-only";
 import { verifySlide, type SlideVerification } from "@/ai/grounding";
 import type { Sentence } from "@/ai/sentences";
 import { findOverflows, pathKey } from "@/slides/fit";
-import type { Slide, StyleFamily } from "@/slides/schema";
+import type { Slide } from "@/slides/schema";
+import type { Look } from "@/slides/tokens";
 
 /** A text field that needs more lines than its layout has room for. */
 export interface FitNote {
@@ -23,7 +24,7 @@ export interface DeckReview {
   checks: Record<string, SlideVerification> | null;
 }
 
-export function reviewSlides(slides: Slide[], family: StyleFamily, sentences: Sentence[] | null): DeckReview {
+export function reviewSlides(slides: Slide[], family: Look, sentences: Sentence[] | null): DeckReview {
   const overflow: DeckReview["overflow"] = {};
   for (const slide of slides) {
     const notes = findOverflows(slide, family).map((o) => ({

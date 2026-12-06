@@ -1,4 +1,4 @@
-import type { Hex } from "./color";
+import { contrastRatio, hexToRgb, type Hex } from "./color";
 import type { StyleFamily } from "./schema";
 
 /**
@@ -214,16 +214,102 @@ export const STYLE_FAMILIES: Record<StyleFamily, StyleTokens> = {
   },
 };
 
-export function getStyle(family: StyleFamily): StyleTokens {
-  return STYLE_FAMILIES[family];
+// ---------------------------------------------------------------------------
+// Brand kits (PLAN.md Phase 5): a user's colours and heading font on top of a
+// style family. Layouts and exporters take a Look (a family, or a family plus
+// a brand) and read everything through getStyle, so a brand applies everywhere.
+// ---------------------------------------------------------------------------
+
+const PLAYFAIR: FontSpec = {
+  family: "Playfair Display",
+  fallback: "Georgia",
+  css: '"Playfair Display", Georgia, "Times New Roman", serif',
+};
+
+/** Heading fonts a brand can pick: self-hosted, with metrics for the fit check. */
+export const HEADING_FONTS = { Inter: INTER, "Playfair Display": PLAYFAIR } as const;
+export type HeadingFont = keyof typeof HEADING_FONTS;
+
+export interface BrandLogo {
+  /** Where the browser loads it (signed or app URL); exports embed the bytes instead. */
+  url: string;
+  width: number;
+  height: number;
+}
+
+export interface Brand {
+  primary?: Hex;
+  accent?: Hex;
+  headingFont?: HeadingFont;
+  logo?: BrandLogo;
+}
+
+export type Look = StyleFamily | { family: StyleFamily; brand: Brand };
+
+/** Slides that show the brand logo, top right inside the margins. */
+export const LOGO_SLIDES: string[] = ["title", "closing_ask"];
+export const LOGO_MAX = { w: 320, h: 64 } as const;
+
+/** Where the logo goes: fitted into LOGO_MAX, right-aligned to the content edge. */
+export function logoBox(logo: { width: number; height: number }): { x: number; y: number; w: number; h: number } {
+  const scale = Math.min(LOGO_MAX.w / logo.width, LOGO_MAX.h / logo.height);
+  const w = Math.round(logo.width * scale);
+  const h = Math.round(logo.height * scale);
+  return { x: CONTENT.x + CONTENT.width - w, y: CONTENT.y, w, h };
+}
+
+export const familyOf = (look: Look): StyleFamily => (typeof look === "string" ? look : look.family);
+export const brandOf = (look: Look): Brand | undefined => (typeof look === "string" ? undefined : look.brand);
+
+/** Mix a colour toward black or white by `t` (0–1). */
+function mix(hex: Hex, toward: "black" | "white", t: number): Hex {
+  const target = toward === "black" ? 0 : 255;
+  const [r, g, b] = hexToRgb(hex).map((c) => Math.round(c + (target - c) * t));
+  return `#${[r, g, b].map((c) => c.toString(16).padStart(2, "0")).join("").toUpperCase()}` as Hex;
+}
+
+/**
+ * The closest colour to `hex` that is readable as text on every background in
+ * `on` (WCAG AA 4.5:1): darkened on light families, lightened on dark ones.
+ */
+export function readableOn(hex: Hex, on: Hex[], dark: boolean): Hex {
+  for (let t = 0; t <= 1.0001; t += 0.04) {
+    const c = mix(hex, dark ? "white" : "black", Math.min(1, t));
+    if (on.every((bg) => contrastRatio(c, bg) >= 4.5)) return c;
+  }
+  return dark ? "#FFFFFF" : "#000000";
+}
+
+const lookCache = new Map<string, StyleTokens>();
+
+/** Tokens for a family, with a brand's colours and heading font applied (kept readable). */
+export function getStyle(look: Look): StyleTokens {
+  if (typeof look === "string") return STYLE_FAMILIES[look];
+  const key = JSON.stringify([look.family, look.brand.primary, look.brand.accent, look.brand.headingFont]);
+  const hit = lookCache.get(key);
+  if (hit) return hit;
+  const base = STYLE_FAMILIES[look.family];
+  const { background, surface } = base.colors;
+  // Primary carries text and sits under background-coloured text (section divider).
+  const primary = look.brand.primary ? readableOn(look.brand.primary, [background, surface], base.dark) : base.colors.primary;
+  const accent = look.brand.accent ? readableOn(look.brand.accent, [background, surface], base.dark) : base.colors.accent;
+  const tokens: StyleTokens = {
+    ...base,
+    name: `${base.name} (brand)`,
+    colors: { ...base.colors, primary, accent },
+    fonts: { ...base.fonts, heading: look.brand.headingFont ? HEADING_FONTS[look.brand.headingFont] : base.fonts.heading },
+    chart: [primary, accent, ...base.chart.filter((c) => c !== base.colors.primary && c !== base.colors.accent)].slice(0, base.chart.length),
+  };
+  lookCache.set(key, tokens);
+  return tokens;
 }
 
 /**
  * CSS custom properties for a family, for the slide root element:
  * `--slide-color-text`, `--slide-font-heading`, `--slide-chart-0`, … Layouts style with these.
  */
-export function styleVars(family: StyleFamily): Record<`--slide-${string}`, string> {
-  const s = STYLE_FAMILIES[family];
+export function styleVars(look: Look): Record<`--slide-${string}`, string> {
+  const s = getStyle(look);
   const vars: Record<`--slide-${string}`, string> = {
     "--slide-font-heading": s.fonts.heading.css,
     "--slide-font-body": s.fonts.body.css,
