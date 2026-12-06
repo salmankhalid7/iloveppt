@@ -15,7 +15,17 @@ export interface SourceOption {
 
 const field = "rounded-md border border-zinc-300 bg-transparent px-3 py-2 text-sm dark:border-zinc-700";
 
-export function NewDeckForm({ sources, defaultSourceId }: { sources: SourceOption[]; defaultSourceId?: string }) {
+export function NewDeckForm({
+  sources,
+  defaultSourceId,
+  allowance,
+}: {
+  sources: SourceOption[];
+  defaultSourceId?: string;
+  /** Monthly AI decks: shown before generating (PLAN.md §9: show the cost before the action). */
+  allowance: { used: number; limit: number; planName: string };
+}) {
+  const left = Math.max(0, allowance.limit - allowance.used);
   const [state, action] = useActionState<CreateDeckState, FormData>(createDeck, {});
 
   return (
@@ -97,7 +107,15 @@ export function NewDeckForm({ sources, defaultSourceId }: { sources: SourceOptio
           {state.error}
         </p>
       </div>
-      <p className="text-sm text-zinc-500">Takes about a minute. Every number on a slide will cite its source sentence.</p>
+      <p className="text-sm text-zinc-500">
+        Uses 1 of your {allowance.limit} AI decks this month on the {allowance.planName} plan ({left} left
+        {left === 0 ? (
+          <>
+            ; <a href="/pricing" className="underline">upgrade</a> for more
+          </>
+        ) : null}
+        ). Takes about a minute. Every number on a slide will cite its source sentence.
+      </p>
     </form>
   );
 }

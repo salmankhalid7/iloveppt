@@ -3,11 +3,12 @@ import { and, eq } from "drizzle-orm";
 import { getDb } from "@/db";
 import { decks } from "@/db/schema";
 import { loadBrandForRender } from "@/lib/brandStore";
+import { planFor, PLANS } from "@/lib/plans";
 import { DeckSchema, type DeckContent } from "@/slides/schema";
 import type { Brand } from "@/slides/tokens";
 
 /** A deck plus its brand (logo inlined), ready to render without a session. */
-export type RenderDeck = DeckContent & { brand?: Brand };
+export type RenderDeck = DeckContent & { brand?: Brand; watermark?: boolean };
 
 /**
  * Load a deck for rendering without a browser session (export worker, via a
@@ -23,6 +24,6 @@ export async function loadDeckForRender(userId: string, deckId: string): Promise
   if (!row || row.status !== "ready") return null;
   const parsed = DeckSchema.safeParse(row);
   if (!parsed.success) return null;
-  const brand = await loadBrandForRender(userId, row.brandKitId);
-  return brand ? { ...parsed.data, brand } : parsed.data;
+  const [brand, plan] = await Promise.all([loadBrandForRender(userId, row.brandKitId), planFor(userId)]);
+  return { ...parsed.data, ...(brand ? { brand } : {}), ...(PLANS[plan].watermark ? { watermark: true } : {}) };
 }

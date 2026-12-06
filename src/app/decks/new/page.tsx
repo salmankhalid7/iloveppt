@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { listOwnedSourceDocs } from "@/lib/sources";
 import { aiConfigured } from "@/lib/generation";
+import { getOwnedAllowance, PLANS } from "@/lib/plans";
 import { NewDeckForm } from "./NewDeckForm";
 
 export const metadata = { title: "New deck" };
@@ -27,7 +28,7 @@ export default function NewDeckPage({ searchParams }: PageProps<"/decks/new">) {
 }
 
 async function FormWithSources({ searchParams }: { searchParams: PageProps<"/decks/new">["searchParams"] }) {
-  const [sources, params] = await Promise.all([listOwnedSourceDocs(), searchParams]);
+  const [sources, params, allowance] = await Promise.all([listOwnedSourceDocs(), searchParams, getOwnedAllowance()]);
   const source = typeof params.source === "string" ? params.source : undefined;
 
   if (sources.length === 0) {
@@ -51,6 +52,7 @@ async function FormWithSources({ searchParams }: { searchParams: PageProps<"/dec
       <NewDeckForm
         sources={sources.map(({ id, filename, wordCount }) => ({ id, filename, wordCount }))}
         defaultSourceId={sources.some((s) => s.id === source) ? source : undefined}
+        allowance={{ used: allowance.used, limit: allowance.limit, planName: PLANS[allowance.plan].name }}
       />
     </>
   );

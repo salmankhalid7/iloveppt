@@ -1,12 +1,13 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
-import { and, desc, eq, sql } from "drizzle-orm";
+import { and, count, desc, eq, sql } from "drizzle-orm";
 import { z } from "zod";
 import { getDb } from "@/db";
 import { brandKits, decks, type BrandKitRow } from "@/db/schema";
 import { requireUserId } from "@/lib/auth";
 import { deleteStoredFiles } from "@/lib/exportFiles";
 import { imageInfo } from "@/lib/imageSize";
+import { planFor, PLANS } from "@/lib/plans";
 import { getStorage } from "@/lib/storage";
 import { brandFromKit, logoUrlFor } from "@/lib/brandStore";
 import { HEADING_FONTS, type HeadingFont } from "@/slides/tokens";
@@ -75,6 +76,11 @@ export async function createOwnedBrandKit(input: unknown): Promise<{ id: string 
   const parsed = BrandKitInputSchema.safeParse(input);
   if (!parsed.success) return { error: parsed.error.issues[0].message };
   const userId = await requireUserId();
+  const plan = PLANS[await planFor(userId)];
+  const [{ n }] = await getDb().select({ n: count() }).from(brandKits).where(eq(brandKits.userId, userId));
+  if (n >= plan.brandKits) {
+    return { error: plan.brandKits === 0 ? `Brand kits are part of the Pro plan.` : `The ${plan.name} plan includes ${plan.brandKits} brand kits. Delete one or upgrade.` };
+  }
   const [row] = await getDb()
     .insert(brandKits)
     .values({ userId, ...parsed.data })

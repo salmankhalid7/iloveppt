@@ -1,4 +1,5 @@
 import "server-only";
+import { planFor, PLANS } from "@/lib/plans";
 import { and, desc, eq, inArray } from "drizzle-orm";
 import { getDb } from "@/db";
 import { exportsTable, type ExportRow } from "@/db/schema";
@@ -17,6 +18,9 @@ export async function requestExport(deckId: string, format: ExportFormat): Promi
   const deck = await getOwnedDeck(deckId);
   if (!deck) throw new ExportError("Deck not found.");
   if (deck.status !== "ready" || deck.slides.length === 0) throw new ExportError("This deck isn't ready to export yet.");
+  if (format === "pptx" && !PLANS[await planFor(userId)].pptx) {
+    throw new ExportError("PowerPoint export is part of the Pro plan. PDF export is free.");
+  }
 
   const db = getDb();
   const active = await db

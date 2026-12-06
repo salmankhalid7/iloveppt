@@ -9,6 +9,7 @@ import { getOwnedSourceDoc } from "@/lib/sources";
 import { effectiveStatus, type DeckGenerationStatus } from "@/lib/generationStore";
 
 // Session-free parts live in generationStore.ts so the worker can use them.
+import { allowanceFor, PLANS, recordDeckCredit } from "@/lib/plans";
 export { dbGenerationStore, effectiveStatus, type DeckGenerationStatus } from "@/lib/generationStore";
 
 /** A problem the user can fix; `message` is safe to show. */
@@ -49,6 +50,14 @@ export async function startGeneration(brief: Brief): Promise<{ userId: string; d
     throw new GenerationError("You already have a deck being generated. Wait for it to finish, then start another.");
   }
 
+  const allowance = await allowanceFor(userId);
+  if (allowance.remaining <= 0) {
+    const resets = new Date(allowance.resetsAt).toLocaleDateString("en", { month: "long", day: "numeric", timeZone: "UTC" });
+    throw new GenerationError(
+      `You've used all ${allowance.limit} AI decks on the ${PLANS[allowance.plan].name} plan this month. More on ${resets}, or upgrade on the pricing page.`,
+    );
+  }
+
   const now = new Date().toISOString();
   const queued: GenerationState = { stage: "queued", done: 0, total: brief.slideCount, startedAt: now, updatedAt: now };
   const [row] = await db
@@ -63,6 +72,8 @@ export async function startGeneration(brief: Brief): Promise<{ userId: string; d
       generation: queued,
     })
     .returning({ id: decks.id });
+  // One deck credit; refunded if the generation fails (generationStore.fail).
+  await recordDeckCredit(userId, 1);
   return { userId, deckId: row.id, sourceText: doc.text };
 }
 

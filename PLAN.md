@@ -397,13 +397,13 @@ Estimates assume one developer at ~20 hours/week. Expect real time to be 1.5–2
 - [x] Brand kit: manual colors and fonts, logo upload, "extract colors from website URL" (`brand_kits` table, /brand-kits page with live preview, brand picker on the deck page; colours kept WCAG AA readable; logo on title and closing slides in editor, PDF and PPTX; website colours via an SSRF-guarded fetch)
 - [x] Style families `minimal_swiss` and `bold_startup` (tokens only, WCAG AA checked; sample decks "Board update" and "Launch plan"; 113 visual snapshots, fidelity 107/107)
 - [x] 5 more layouts (aim for 15+) (15 now: `agenda`, `problem_solution`, `process_steps`, `market_size`, `pricing_tiers`, each with a PPTX twin, fit fields, editor limits and AI guidance; 138 visual snapshots, fidelity 132/132)
-- [ ] AI image generation with a locked style prompt per deck (metered)
+- [ ] AI image generation with a locked style prompt per deck (metered) — needs an image-generation provider and account (Anthropic models don't generate images)
 - **Done when:** decks for two different brands don't look alike, and the quality check catches deliberately broken test slides.
 
 ### Phase 6: Launch (weeks 12–14)
 - [ ] Paddle (or Lemon Squeezy) checkout, webhook → `subscriptions`, plan limits
-- [ ] Credit display before actions; usage page
-- [ ] Monthly free tier; watermark on free exports
+- [x] Credit display before actions; usage page (`src/lib/plans.ts` ledger in usage_events: charged at start, refunded on failure; shown on the New deck form; /usage)
+- [x] Monthly free tier; watermark on free exports (Free: 3 AI decks a month, PDF only, watermark, no brand kits; limits in one `PLANS` table; `npm run plan:set` until billing is connected)
 - [ ] Billing settings: cancel in one click, invoices; reminder emails
 - [ ] Landing page, pricing page, privacy policy, terms, security page
 - [ ] Sentry; basic analytics (signups, decks created, exports, conversions)

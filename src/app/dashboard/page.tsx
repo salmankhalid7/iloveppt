@@ -28,6 +28,9 @@ export default function DashboardPage() {
           <Link href="/brand-kits" className="text-zinc-600 hover:underline dark:text-zinc-300">
             Brand kits
           </Link>
+          <Link href="/usage" className="text-zinc-600 hover:underline dark:text-zinc-300">
+            Usage
+          </Link>
           <UserButton />
         </nav>
       </header>

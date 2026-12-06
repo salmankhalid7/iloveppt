@@ -19,7 +19,8 @@
     "test:visual:update": "playwright test --update-snapshots",
     "worker": "tsx --conditions=react-server worker/index.ts",
     "export:samples": "tsx --conditions=react-server scripts/export-samples.ts",
-    "test:fidelity": "vitest run --config vitest.fidelity.config.mts"
+    "test:fidelity": "vitest run --config vitest.fidelity.config.mts",
+    "plan:set": "tsx --conditions=react-server scripts/set-plan.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.17.0",

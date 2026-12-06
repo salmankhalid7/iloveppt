@@ -9,6 +9,7 @@ import {
   type GenerationState,
   type GenerationStore,
 } from "@/ai/generateDeck";
+import { recordDeckCredit } from "@/lib/plans";
 import { insertVersion } from "@/lib/versionStore";
 import { SlidesSchema } from "@/slides/schema";
 
@@ -36,7 +37,9 @@ export function dbGenerationStore(userId: string, deckId: string): GenerationSto
       if (row) await insertVersion(userId, deckId, slides, "ai_generate");
     },
     async fail(state) {
-      await getDb().update(decks).set({ status: "failed", generation: state }).where(where);
+      const [row] = await getDb().update(decks).set({ status: "failed", generation: state }).where(where).returning({ id: decks.id });
+      // A failed deck doesn't use up a monthly deck.
+      if (row) await recordDeckCredit(userId, -1);
     },
   };
 }
