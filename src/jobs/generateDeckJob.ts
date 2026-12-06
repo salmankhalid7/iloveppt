@@ -6,6 +6,8 @@ export interface GenerateDeckJobDeps {
   loadSource(userId: string, deckId: string): Promise<string | null>;
   store(userId: string, deckId: string): GenerationStore;
   ai?: AiDeps;
+  /** The vision quality pass on the saved deck (worker only; needs a browser). Failures don't fail the deck. */
+  review?(userId: string, deckId: string): Promise<unknown>;
 }
 
 /**
@@ -33,4 +35,7 @@ export async function runGenerateDeckJob(data: unknown, deps: GenerateDeckJobDep
   }
 
   await generateDeck(job.userId, job.brief, text, store, deps.ai);
+  if (deps.review) {
+    await deps.review(job.userId, job.deckId).catch((err) => console.error(`vision review of ${job.deckId} failed`, err));
+  }
 }

@@ -58,3 +58,39 @@ export async function exportDeckToPdf(
   const url = `${baseUrl.replace(/\/$/, "")}/print/${deck.deckId}?token=${encodeURIComponent(token)}`;
   return printUrlToPdf(url, opts);
 }
+
+/**
+ * Screenshots of every slide of a user's deck (for the vision quality
+ * check), from the same print page as the PDF. Half size (960×540) is plenty
+ * to judge layout and keeps the images small.
+ */
+export async function screenshotDeck(
+  deck: { deckId: string; userId: string },
+  baseUrl: string,
+  opts: PdfOptions & { scale?: number } = {},
+): Promise<Buffer[]> {
+  const token = createRenderToken(deck.deckId, deck.userId);
+  const url = `${baseUrl.replace(/\/$/, "")}/print/${deck.deckId}?token=${encodeURIComponent(token)}`;
+  const browser = opts.browser ?? (await chromium.launch());
+  const timeout = opts.timeoutMs ?? 60_000;
+  try {
+    const context = await browser.newContext({ viewport: { width: CANVAS.width, height: CANVAS.height }, deviceScaleFactor: opts.scale ?? 0.5 });
+    try {
+      const page = await context.newPage();
+      const res = await page.goto(url, { waitUntil: "load", timeout });
+      if (!res?.ok()) throw new Error(`Print page returned ${res?.status() ?? "no response"}`);
+      await page.locator("[data-print-ready], [data-print-error]").first().waitFor({ state: "attached", timeout });
+      if ((await page.locator("[data-print-error]").count()) > 0) throw new Error("Deck is not available for rendering");
+      await page.evaluate(() => document.fonts.ready);
+      await page.evaluate(() => document.querySelectorAll("nextjs-portal").forEach((el) => el.remove()));
+      const slides = page.locator("[data-slide-id]");
+      const shots: Buffer[] = [];
+      for (let i = 0; i < (await slides.count()); i++) shots.push(await slides.nth(i).screenshot({ timeout }));
+      return shots;
+    } finally {
+      await context.close();
+    }
+  } finally {
+    if (!opts.browser) await browser.close();
+  }
+}

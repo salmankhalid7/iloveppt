@@ -11,6 +11,7 @@ import { config } from "dotenv";
 import { PgBoss } from "pg-boss";
 import { exportJobDeps } from "@/jobs/exportDeps";
 import { runExportJob } from "@/jobs/exportJob";
+import { reviewGeneratedDeck } from "@/lib/qualityStore";
 import { runGenerateDeckJob } from "@/jobs/generateDeckJob";
 import { directDatabaseUrl, QUEUE_OPTIONS, QUEUES } from "@/jobs/queue";
 import { dbGenerationStore, loadGenerationSource } from "@/lib/generationStore";
@@ -40,7 +41,12 @@ async function main() {
     const started = Date.now();
     console.log(`[worker] generate-deck ${job.id} started`);
     try {
-      await runGenerateDeckJob(job.data, { loadSource: loadGenerationSource, store: dbGenerationStore });
+      await runGenerateDeckJob(job.data, {
+        loadSource: loadGenerationSource,
+        store: dbGenerationStore,
+        // QUALITY_VISION=0 turns the AI visual review off (it costs a strong-model call per 6 slides).
+        review: process.env.QUALITY_VISION === "0" ? undefined : (userId, deckId) => reviewGeneratedDeck(userId, deckId, process.env.RENDER_BASE_URL ?? "http://localhost:3000"),
+      });
       console.log(`[worker] generate-deck ${job.id} done in ${Math.round((Date.now() - started) / 1000)}s`);
     } finally {
       active--;

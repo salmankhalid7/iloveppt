@@ -393,7 +393,7 @@ Estimates assume one developer at ~20 hours/week. Expect real time to be 1.5–2
 - **Done when:** you can finish a client deck from the service track entirely in the editor.
 
 ### Phase 5: Quality and branding (weeks 10–12)
-- [ ] Quality-check loop (code checks + vision check, max 2 fix rounds)
+- [x] Quality-check loop (code checks + vision check, max 2 fix rounds) (`src/quality/`: overflow, overlap, margins, contrast, font size, repeats, unverified numbers from the export geometry; vision `vision-v1` on rendered slides; fixes via scoped edit so locks hold; runs in generation, in the worker after save, and from the editor's Quality check panel)
 - [x] Brand kit: manual colors and fonts, logo upload, "extract colors from website URL" (`brand_kits` table, /brand-kits page with live preview, brand picker on the deck page; colours kept WCAG AA readable; logo on title and closing slides in editor, PDF and PPTX; website colours via an SSRF-guarded fetch)
 - [x] Style families `minimal_swiss` and `bold_startup` (tokens only, WCAG AA checked; sample decks "Board update" and "Launch plan"; 113 visual snapshots, fidelity 107/107)
 - [x] 5 more layouts (aim for 15+) (15 now: `agenda`, `problem_solution`, `process_steps`, `market_size`, `pricing_tiers`, each with a PPTX twin, fit fields, editor limits and AI guidance; 138 visual snapshots, fidelity 132/132)

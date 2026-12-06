@@ -11,6 +11,7 @@ import { proposeOwnedEdit, type ProposeResult } from "@/lib/aiEdit";
 import { setOwnedDeckBrandKit } from "@/lib/brandKits";
 import { refresh } from "next/cache";
 import { saveOwnedSlides, type SaveResult } from "@/lib/deckEdit";
+import { checkOwnedDeckQuality, type QualityCheckResult } from "@/lib/quality";
 import { ExportError, requestExport } from "@/lib/exports";
 import { getOwnedVersionSlides, listOwnedVersions, type VersionSummary } from "@/lib/versions";
 import type { Slide } from "@/slides/schema";
@@ -90,4 +91,9 @@ export async function setDeckBrand(input: { deckId: string; kitId: string | null
   if ("error" in r) return { ok: false, error: r.error };
   refresh();
   return { ok: true };
+}
+
+/** Quality check of the saved deck; with fix, also returns repaired slides for the editor to apply. */
+export async function checkQuality(input: { deckId: string; ai: boolean; fix: boolean }): Promise<QualityCheckResult> {
+  return checkOwnedDeckQuality(String(input.deckId), { ai: input.ai === true, fix: input.fix === true });
 }

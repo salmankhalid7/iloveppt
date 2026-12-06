@@ -18,6 +18,7 @@ import { TYPE_LABELS } from "@/editor/layouts";
 import { saveSlides } from "./actions";
 import { AiEditPanel } from "./AiEditPanel";
 import { LayoutPicker } from "./LayoutPicker";
+import { QualityPanel } from "./QualityPanel";
 import { VersionHistory } from "./VersionHistory";
 import { ChartEditor } from "./ChartEditor";
 import { SlideSidebar } from "./SlideSidebar";
@@ -333,6 +334,17 @@ export function DeckEditor({
           </button>
         </p>
       )}
+
+      <QualityPanel
+        deckId={deckId}
+        slides={slides}
+        busy={save === "saving" || save === "retrying"}
+        onSelect={(id) => actions.select(id)}
+        onFixed={(next, fixed) => {
+          discardUnsaved();
+          apply(next, { label: `${fixed} quality ${fixed === 1 ? "fix" : "fixes"}`, notice: true, snapshot: "ai_edit" });
+        }}
+      />
 
       <div className="grid gap-6 lg:grid-cols-[13rem_minmax(0,1fr)]">
         <SlideSidebar slides={slides} family={family} selectedId={selected?.id ?? ""} attention={flagged} disabled={conflict} actions={actions} />

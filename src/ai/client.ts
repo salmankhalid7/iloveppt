@@ -30,6 +30,8 @@ export interface StructuredRequest<S extends z.ZodType> {
   system: string;
   /** The per-request input. */
   prompt: string;
+  /** Images shown before the prompt (the vision quality check sends rendered slides). */
+  images?: { mediaType: "image/png" | "image/jpeg"; base64: string }[];
   effort?: Effort;
   maxTokens?: number;
 }
@@ -134,7 +136,17 @@ export async function generateStructured<S extends z.ZodType>(
   // Use the SDK's Zod → JSON Schema conversion, but validate ourselves so a
   // failed parse never loses the response (and its cost) and can be retried.
   const { type, schema: jsonSchema } = betaZodOutputFormat(req.schema);
-  const messages: Anthropic.Beta.BetaMessageParam[] = [{ role: "user", content: req.prompt }];
+  const messages: Anthropic.Beta.BetaMessageParam[] = [
+    {
+      role: "user",
+      content: req.images?.length
+        ? [
+            ...req.images.map((img) => ({ type: "image" as const, source: { type: "base64" as const, media_type: img.mediaType, data: img.base64 } })),
+            { type: "text" as const, text: req.prompt },
+          ]
+        : req.prompt,
+    },
+  ];
   const isStrong = req.tier === "strong";
 
   let total: TokenUsage = { inputTokens: 0, outputTokens: 0, cacheReadTokens: 0, cacheWriteTokens: 0 };

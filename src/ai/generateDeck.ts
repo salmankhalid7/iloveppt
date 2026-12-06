@@ -7,14 +7,18 @@ import { writeSlides } from "./content";
 import { fitDeck } from "./fit";
 import type { Brief } from "./outline";
 import { planOutline } from "./planOutline";
+import { splitSentences } from "./sentences";
+import { qualityLoop } from "@/quality/loop";
 
 /**
- * The deck pipeline (PLAN.md §7): plan → write → arrange layouts → fit.
+ * The deck pipeline (PLAN.md §7): plan → write → arrange layouts → fit →
+ * quality check (code checks with up to two fix rounds; the vision check runs
+ * on the saved deck, see src/jobs/generateDeckJob.ts).
  * Progress and the final report are stored on the deck (decks.generation) so
  * the progress screen can poll it.
  */
 
-export const GENERATION_STAGES = ["queued", "planning", "writing", "fitting", "done", "failed"] as const;
+export const GENERATION_STAGES = ["queued", "planning", "writing", "fitting", "checking", "done", "failed"] as const;
 export type GenerationStage = (typeof GENERATION_STAGES)[number];
 
 /** A generation that hasn't reported progress for this long is considered dead. */
@@ -101,7 +105,13 @@ export async function generateDeck(
     await update({ stage: "fitting", done: 0, total: written.deck.slides.length });
     const fitted = await fitDeck(userId, written.deck, deps);
 
-    const deck = DeckSchema.parse(fitted.deck);
+    await update({ stage: "checking", done: 0, total: fitted.deck.slides.length });
+    const quality = await qualityLoop(
+      { userId, slides: fitted.deck.slides, look: fitted.deck.styleFamily, sentences: splitSentences(sourceText) },
+      deps,
+    );
+
+    const deck = DeckSchema.parse({ ...fitted.deck, slides: quality.slides });
     const finished = now();
     state = {
       ...state,
@@ -111,12 +121,20 @@ export async function generateDeck(
       updatedAt: finished.toISOString(),
       report: {
         fallbacks: written.fallbacks,
-        overflowing: fitted.overflowing,
+        overflowing: quality.issues
+          .filter((i) => i.kind === "overflow")
+          .reduce<{ index: number; paths: string[] }[]>((out, i) => {
+            const index = deck.slides.findIndex((s) => s.id === i.slideId);
+            const row = out.find((o) => o.index === index);
+            if (row) row.paths.push(i.path ?? "");
+            else out.push({ index, paths: [i.path ?? ""] });
+            return out;
+          }, []),
         repeats: fitted.repeats,
         // Successful calls only; failed attempts are still in usage_events.
-        costUsd: Number((plan.costUsd + written.costUsd).toFixed(6)),
+        costUsd: Number((plan.costUsd + written.costUsd + quality.costUsd).toFixed(6)),
         seconds: Math.round((finished.getTime() - startedAt.getTime()) / 1000),
-        promptVersions: { outline: plan.promptVersion, content: written.promptVersion, fit: fitted.promptVersion },
+        promptVersions: { outline: plan.promptVersion, content: written.promptVersion, fit: fitted.promptVersion, quality: "quality-v1" },
       },
     };
     await store.finish(deck, state);

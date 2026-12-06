@@ -97,12 +97,13 @@ describe("generateDeck", () => {
     expect(deck.title).toBe("Kestrel seed pitch");
     expect(state).toMatchObject({ stage: "done", done: 5, total: 5 });
     expect(state.report).toMatchObject({ fallbacks: [], overflowing: [], repeats: [] });
-    expect(state.report!.promptVersions).toEqual({ outline: "outline-v1", content: "content-v1", fit: "fit-v1" });
+    expect(state.report!.promptVersions).toEqual({ outline: "outline-v1", content: "content-v1", fit: "fit-v1", quality: "quality-v1" });
     expect(state.report!.costUsd).toBeGreaterThan(0);
 
     const stages = rec.states.map((s) => s.stage);
     expect(stages[0]).toBe("planning");
     expect(stages.indexOf("writing")).toBeLessThan(stages.indexOf("fitting"));
+    expect(stages.indexOf("fitting")).toBeLessThan(stages.indexOf("checking"));
     // One progress update per written slide.
     expect(rec.states.filter((s) => s.stage === "writing" && s.done > 0).map((s) => s.done)).toEqual([1, 2, 3, 4, 5]);
   });

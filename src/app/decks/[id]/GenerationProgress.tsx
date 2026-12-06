@@ -9,8 +9,9 @@ const STEPS: { stage: GenerationStage; label: string }[] = [
   { stage: "planning", label: "Planning the story" },
   { stage: "writing", label: "Writing slides" },
   { stage: "fitting", label: "Fitting text to layouts" },
+  { stage: "checking", label: "Checking quality" },
 ];
-const ORDER: GenerationStage[] = ["queued", "planning", "writing", "fitting", "done"];
+const ORDER: GenerationStage[] = ["queued", "planning", "writing", "fitting", "checking", "done"];
 const POLL_MS = 2000;
 
 export function GenerationProgress({ deckId, initial }: { deckId: string; initial: DeckGenerationStatus }) {
