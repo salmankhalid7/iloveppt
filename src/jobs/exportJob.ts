@@ -27,6 +27,8 @@ export interface ExportJobDeps {
   buildPptx(deck: RenderDeck): Promise<Buffer>;
   buildPdf(job: { deckId: string; userId: string }): Promise<Buffer>;
   put(key: string, body: Buffer, contentType: string): Promise<void>;
+  /** Analytics (optional so tests can leave it out). */
+  track?(name: "export_done", userId: string, props: { format: string }): Promise<void>;
   update(userId: string, exportId: string, patch: { status: "running" | "done" | "failed"; storageKey?: string; sizeBytes?: number; error?: string }): Promise<void>;
 }
 
@@ -49,6 +51,7 @@ export async function runExportJob(data: unknown, deps: ExportJobDeps): Promise<
     const key = exportKey(job);
     await deps.put(key, file, CONTENT_TYPES[job.format]);
     await deps.update(job.userId, job.exportId, { status: "done", storageKey: key, sizeBytes: file.length });
+    await deps.track?.("export_done", job.userId, { format: job.format });
   } catch (err) {
     console.error(`export ${job.exportId} (${job.format}) failed`, err);
     await deps.update(job.userId, job.exportId, { status: "failed", error: "The export failed. Please try again." });

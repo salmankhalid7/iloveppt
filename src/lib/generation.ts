@@ -1,4 +1,5 @@
 import "server-only";
+import { BetaAccessError, signedInHasBetaAccess } from "@/lib/beta";
 import { and, eq } from "drizzle-orm";
 import { getDb } from "@/db";
 import { decks } from "@/db/schema";
@@ -34,6 +35,7 @@ export async function startGeneration(brief: Brief): Promise<{ userId: string; d
     throw new GenerationError("AI generation isn't set up yet: add ANTHROPIC_API_KEY to the server environment.");
   }
   const userId = await ensureUserRow();
+  if (!(await signedInHasBetaAccess())) throw new GenerationError(new BetaAccessError().message);
   const doc = await getOwnedSourceDoc(brief.sourceDocId);
   if (!doc) throw new GenerationError("That source document wasn't found. Pick another one.");
 

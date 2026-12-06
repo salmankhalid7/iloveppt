@@ -2,11 +2,18 @@
 
 import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
+import { BetaAccessError } from "@/lib/beta";
 import { createDeckFromSample, deleteOwnedDeck } from "@/lib/decks";
 
 /** Copy a sample deck into the user's decks and open it. */
 export async function startFromSample(formData: FormData) {
-  const id = await createDeckFromSample(String(formData.get("slug") ?? ""));
+  let id: string;
+  try {
+    id = await createDeckFromSample(String(formData.get("slug") ?? ""));
+  } catch (err) {
+    if (err instanceof BetaAccessError) redirect("/dashboard?beta=waitlist");
+    throw err;
+  }
   redirect(`/decks/${id}`);
 }
 

@@ -1,4 +1,5 @@
 import "server-only";
+import { track } from "@/lib/analytics";
 import { and, eq } from "drizzle-orm";
 import { getDb } from "@/db";
 import { decks, sourceDocs } from "@/db/schema";
@@ -34,7 +35,10 @@ export function dbGenerationStore(userId: string, deckId: string): GenerationSto
         .where(where)
         .returning({ id: decks.id });
       // "As generated", so the user can always go back to it.
-      if (row) await insertVersion(userId, deckId, slides, "ai_generate");
+      if (row) {
+        await insertVersion(userId, deckId, slides, "ai_generate");
+        await track("deck_generated", userId, { slides: slides.length, family: deck.styleFamily });
+      }
     },
     async fail(state) {
       const [row] = await getDb().update(decks).set({ status: "failed", generation: state }).where(where).returning({ id: decks.id });

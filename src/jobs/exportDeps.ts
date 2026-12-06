@@ -1,4 +1,5 @@
 import "server-only";
+import { track } from "@/lib/analytics";
 import { exportDeckToPdf } from "@/export/pdf";
 import { exportDeckToPptx } from "@/export/pptx/write";
 import { updateExport } from "@/lib/exportStore";
@@ -11,6 +12,7 @@ export function exportJobDeps(): ExportJobDeps {
   const storage = getStorage();
   return {
     loadDeck: loadDeckForRender,
+    track: (name, userId, props) => track(name, userId, props),
     buildPptx: (deck) => exportDeckToPptx(deck, deck.brand),
     buildPdf: async (job) => (await exportDeckToPdf(job, process.env.RENDER_BASE_URL ?? "http://localhost:3000")).pdf,
     put: (key, body, type) => storage.put(key, body, type),

@@ -1,4 +1,6 @@
 import "server-only";
+import { track } from "@/lib/analytics";
+import { requireBetaAccess } from "@/lib/beta";
 import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 import { getDb } from "@/db";
@@ -16,11 +18,13 @@ export async function createDeckFromSample(slug: string): Promise<string> {
   const sample = SAMPLE_DECKS.find((d) => d.slug === parsedSlug)!;
   const content = DeckSchema.parse(sample.deck); // validate on write, like every deck
   const userId = await ensureUserRow();
+  await requireBetaAccess();
 
   const [row] = await getDb()
     .insert(decks)
     .values({ userId, title: content.title, styleFamily: content.styleFamily, slides: content.slides })
     .returning({ id: decks.id });
+  await track("deck_from_sample", userId, { sample: parsedSlug });
   return row.id;
 }
 

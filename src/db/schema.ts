@@ -1,4 +1,4 @@
-import { index, integer, jsonb, numeric, pgTable, text, timestamp, uuid, type AnyPgColumn } from "drizzle-orm/pg-core";
+import { index, integer, jsonb, numeric, pgTable, text, timestamp, uniqueIndex, uuid, type AnyPgColumn } from "drizzle-orm/pg-core";
 
 // Tables are added in the phase that needs them (PLAN.md §5). Still to come:
 // templates, subscriptions.
@@ -182,3 +182,36 @@ export type SourceDoc = typeof sourceDocs.$inferSelect;
 export type ExportRow = typeof exportsTable.$inferSelect;
 export type DeckVersionRow = typeof deckVersions.$inferSelect;
 export type BrandKitRow = typeof brandKits.$inferSelect;
+
+/** People waiting for the private beta (PLAN.md Phase 6). invitedAt lets them in while BETA_GATE is on. */
+export const waitlist = pgTable(
+  "waitlist",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    /** Lower-cased. */
+    email: text("email").notNull(),
+    /** Where they signed up, e.g. "landing" or "pricing". */
+    source: text("source").notNull().default("landing"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    invitedAt: timestamp("invited_at", { withTimezone: true }),
+  },
+  (t) => [uniqueIndex("waitlist_email_idx").on(t.email)],
+);
+
+/**
+ * First-party product analytics (PLAN.md Phase 6: signups, decks created,
+ * exports, conversions). No third-party tracker, no cookies; just counts.
+ */
+export const analyticsEvents = pgTable(
+  "analytics_events",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    name: text("name").notNull(),
+    userId: text("user_id").references(() => users.id, { onDelete: "set null" }),
+    props: jsonb("props"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("analytics_events_name_created_idx").on(t.name, t.createdAt)],
+);
+
+export type WaitlistRow = typeof waitlist.$inferSelect;

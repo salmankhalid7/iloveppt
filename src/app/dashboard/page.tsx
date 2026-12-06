@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { signedInHasBetaAccess } from "@/lib/beta";
 import Link from "next/link";
 import { UserButton } from "@clerk/nextjs";
 import { ConfirmDeleteButton } from "@/components/ConfirmDeleteButton";
@@ -34,6 +35,10 @@ export default function DashboardPage() {
           <UserButton />
         </nav>
       </header>
+
+      <Suspense>
+        <BetaNotice />
+      </Suspense>
 
       <section className="flex flex-col gap-3">
         <h2 className="text-sm font-medium text-zinc-500">Start from a sample</h2>
@@ -116,5 +121,16 @@ async function DeckGrid() {
         </li>
       ))}
     </ul>
+  );
+}
+
+/** While the private beta gate is on, uninvited users see where they stand (the server refuses new decks). */
+async function BetaNotice() {
+  if (await signedInHasBetaAccess()) return null;
+  return (
+    <p role="status" className="rounded-lg bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:bg-amber-950 dark:text-amber-200">
+      iloveppt is in private beta. You&apos;re signed up; we&apos;ll email you when your invite is ready. Until then you can look at the sample
+      decks on the demo page.
+    </p>
   );
 }

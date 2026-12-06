@@ -1,4 +1,5 @@
 import { verifyWebhook } from "@clerk/nextjs/webhooks";
+import { track } from "@/lib/analytics";
 import type { NextRequest } from "next/server";
 import { eq } from "drizzle-orm";
 import { getDb } from "@/db";
@@ -31,6 +32,7 @@ export async function POST(req: NextRequest) {
         .insert(users)
         .values({ id: parsed.data.id, email })
         .onConflictDoUpdate({ target: users.id, set: { email } });
+      if (evt.type === "user.created") await track("signup", parsed.data.id);
       break;
     }
     case "user.deleted": {
